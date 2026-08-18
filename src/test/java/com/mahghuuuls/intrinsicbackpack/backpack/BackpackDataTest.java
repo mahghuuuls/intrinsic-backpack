@@ -1,0 +1,149 @@
+package com.mahghuuuls.intrinsicbackpack.backpack;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class BackpackDataTest {
+
+    private static final ItemIdentity COBBLESTONE = ItemIdentity.of("minecraft:cobblestone");
+
+    private static BackpackData backpack() {
+        return new BackpackData(FakeCompartmentStorage::new);
+    }
+
+    @Test
+    void autopickIsOffForANewPlayer() {
+        assertFalse(backpack().isAutopickEnabled());
+    }
+
+    @Test
+    void everyCompartmentStartsAtCommon() {
+        BackpackData backpack = backpack();
+
+        for (Compartment compartment : backpack.ensureCompartments(3)) {
+            assertEquals(Tier.COMMON, compartment.tier());
+            assertEquals(18, compartment.slotCount());
+            assertEquals(18, compartment.storage().slotCount());
+        }
+    }
+
+    @Test
+    void readingNeverCreatesCompartments() {
+        BackpackData backpack = backpack();
+
+        List<Compartment> visible = backpack.visibleCompartments(5);
+
+        assertTrue(visible.isEmpty());
+        assertEquals(0, backpack.storedCompartmentCount(),
+                "asking what is visible must not write to saved state");
+    }
+
+    @Test
+    void ensureIsTheOnlyPlaceCompartmentsAreCreated() {
+        BackpackData backpack = backpack();
+
+        backpack.ensureCompartments(3);
+
+        assertEquals(3, backpack.storedCompartmentCount());
+        assertEquals(3, backpack.visibleCompartments(3).size());
+    }
+
+    @Test
+    void theConfiguredCountDecidesHowManyAreVisible() {
+        BackpackData backpack = backpack();
+        backpack.ensureCompartments(5);
+
+        assertEquals(3, backpack.visibleCompartments(3).size());
+        assertEquals(5, backpack.visibleCompartments(5).size());
+    }
+
+    @Test
+    void loweringTheCountHidesCompartmentsWithoutDiscardingThem() {
+        BackpackData backpack = backpack();
+        backpack.ensureCompartments(5).get(4).raiseTier();
+
+        List<Compartment> afterLowering = backpack.ensureCompartments(2);
+
+        assertEquals(2, afterLowering.size());
+        assertEquals(5, backpack.storedCompartmentCount(), "hidden compartments must be retained");
+    }
+
+    @Test
+    void raisingTheCountRestoresTheSameCompartments() {
+        BackpackData backpack = backpack();
+        Compartment third = backpack.ensureCompartments(3).get(2);
+        third.raiseTier();
+        third.filter().mark(COBBLESTONE);
+        backpack.ensureCompartments(2);
+
+        Compartment restored = backpack.ensureCompartments(3).get(2);
+
+        assertSame(third, restored);
+        assertEquals(Tier.UNCOMMON, restored.tier());
+        assertTrue(restored.filter().isMarked(COBBLESTONE), "a hidden filter must survive too");
+    }
+
+    @Test
+    void raisingBeyondAnyPreviousCountCreatesNewCommonCompartments() {
+        BackpackData backpack = backpack();
+        backpack.ensureCompartments(3);
+
+        List<Compartment> widened = backpack.ensureCompartments(5);
+
+        assertEquals(Tier.COMMON, widened.get(3).tier());
+        assertEquals(Tier.COMMON, widened.get(4).tier());
+        assertTrue(widened.get(4).filter().marked().isEmpty());
+    }
+
+    @Test
+    void aReturnedListSurvivesLaterCompartmentCreation() {
+        BackpackData backpack = backpack();
+        List<Compartment> held = backpack.ensureCompartments(3);
+
+        backpack.ensureCompartments(5);
+
+        assertEquals(3, held.size(), "an earlier result must not be invalidated by later growth");
+        assertNotNull(held.get(0).tier());
+    }
+
+    @Test
+    void aNonsensicalCountIsRefused() {
+        BackpackData backpack = backpack();
+
+        assertThrows(IllegalArgumentException.class, () -> backpack.ensureCompartments(0));
+        assertThrows(IllegalArgumentException.class, () -> backpack.visibleCompartments(-1));
+    }
+
+    @Test
+    void aStorageFactoryIsRequired() {
+        assertThrows(IllegalArgumentException.class, () -> new BackpackData(null));
+    }
+
+    @Test
+    void compartmentLookupRefusesAnIndexThatDoesNotExist() {
+        BackpackData backpack = backpack();
+        backpack.ensureCompartments(3);
+
+        assertNotNull(backpack.compartmentAt(2));
+        assertNull(backpack.compartmentAt(3));
+        assertNull(backpack.compartmentAt(-1));
+    }
+
+    @Test
+    void visibleCompartmentsCannotBeChangedThroughTheExposedView() {
+        BackpackData backpack = backpack();
+        backpack.ensureCompartments(3);
+
+        assertThrows(UnsupportedOperationException.class,
+                () -> backpack.visibleCompartments(3).add(new Compartment(new FakeCompartmentStorage())));
+    }
+}
