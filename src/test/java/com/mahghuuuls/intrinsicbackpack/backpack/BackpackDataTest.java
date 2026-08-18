@@ -133,9 +133,30 @@ class BackpackDataTest {
         BackpackData backpack = backpack();
         backpack.ensureCompartments(3);
 
-        assertNotNull(backpack.compartmentAt(2));
-        assertNull(backpack.compartmentAt(3));
-        assertNull(backpack.compartmentAt(-1));
+        assertNotNull(backpack.visibleCompartmentAt(2, 3));
+        assertNull(backpack.visibleCompartmentAt(3, 3));
+        assertNull(backpack.visibleCompartmentAt(-1, 3));
+    }
+
+    @Test
+    void compartmentLookupRefusesAnIndexHiddenByALoweredCount() {
+        BackpackData backpack = backpack();
+        backpack.ensureCompartments(5);
+
+        assertNotNull(backpack.visibleCompartmentAt(2, 3));
+        assertNull(backpack.visibleCompartmentAt(3, 3),
+                "a forged index must not reach a compartment hidden by the configured count");
+        assertNull(backpack.visibleCompartmentAt(4, 3));
+    }
+
+    @Test
+    void persistenceSeesEveryStoredCompartmentIncludingHiddenOnes() {
+        BackpackData backpack = backpack();
+        backpack.ensureCompartments(5);
+
+        assertEquals(5, backpack.allCompartmentsForPersistence().size(),
+                "serialising only the visible ones would trim hidden compartments on save");
+        assertEquals(3, backpack.visibleCompartments(3).size());
     }
 
     @Test

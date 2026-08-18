@@ -15,6 +15,14 @@ public interface CompartmentStorage {
     int slotCount();
 
     /**
+     * How many slots currently hold something.
+     *
+     * <p>Occupancy is what makes a routing or upgrade claim checkable: a report saying an item
+     * reached a compartment means nothing unless that compartment's occupancy actually changed.
+     */
+    int usedSlots();
+
+    /**
      * Grows to the given slot count, keeping every occupied slot at its current index.
      *
      * @throws IllegalArgumentException if the new count is smaller than the current one. A

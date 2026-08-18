@@ -49,7 +49,7 @@ class CompartmentTest {
         assertEquals("diamond", storage.at(0));
         assertEquals("cobblestone", storage.at(9));
         assertEquals("torch", storage.at(17));
-        assertEquals(3, storage.occupiedSlots(), "nothing may be lost during growth");
+        assertEquals(3, storage.usedSlots(), "nothing may be lost during growth");
     }
 
     @Test
@@ -65,7 +65,7 @@ class CompartmentTest {
 
         assertEquals(Tier.EPIC, compartment.tier());
         assertEquals(99, compartment.storage().slotCount());
-        assertEquals(18, storage.occupiedSlots());
+        assertEquals(18, storage.usedSlots());
         for (int slot = 0; slot < Tier.COMMON.slotCount(); slot++) {
             assertEquals("item" + slot, storage.at(slot), "slot " + slot + " must survive every upgrade");
         }

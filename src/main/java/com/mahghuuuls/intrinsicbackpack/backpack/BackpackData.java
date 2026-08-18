@@ -41,6 +41,60 @@ public final class BackpackData {
         this.storageFactory = storageFactory;
     }
 
+    /**
+     * Rebuilds a backpack from persisted compartments, in their stored order.
+     *
+     * <p>This is the load path, and the only way compartments enter a backpack other than
+     * {@link #ensureCompartments(int)}. It accepts every persisted compartment regardless of the
+     * currently configured count, which is what makes a lowered count hide compartments rather
+     * than discard them.
+     *
+     * @throws IllegalArgumentException if any entry is null, since a hole in the list would shift
+     *                                  every later compartment onto the wrong index
+     */
+    public static BackpackData restored(Supplier<CompartmentStorage> storageFactory,
+                                        List<Compartment> persisted) {
+        BackpackData restored = new BackpackData(storageFactory);
+        if (persisted != null) {
+            for (Compartment compartment : persisted) {
+                if (compartment == null) {
+                    throw new IllegalArgumentException("Persisted compartments must not contain nulls");
+                }
+                restored.compartments.add(compartment);
+            }
+        }
+        return restored;
+    }
+
+    /**
+     * Replaces this backpack's compartments and autopick setting with another's.
+     *
+     * <p>This exists for one platform reason. Minecraft builds a replacement player entity when a
+     * player respawns, and Forge does not carry capabilities across that swap. The replacement
+     * already has its own backpack instance attached, so the only way to preserve the old one is to
+     * move its state into the new instance.
+     *
+     * <p>Compartments are copied by reference, so the source and this backpack share the same
+     * {@link Compartment} objects afterwards. Callers that mutate compartments around a respawn
+     * should not rely on the two being independent.
+     *
+     * <p>The source is left untouched, so a failure part way through cannot leave both backpacks
+     * damaged.
+     *
+     * @throws IllegalArgumentException if the source is null or is this same backpack
+     */
+    public void adoptStateFrom(BackpackData source) {
+        if (source == null) {
+            throw new IllegalArgumentException("Source backpack must not be null");
+        }
+        if (source == this) {
+            throw new IllegalArgumentException("A backpack cannot adopt its own state");
+        }
+        compartments.clear();
+        compartments.addAll(source.compartments);
+        this.autopickEnabled = source.autopickEnabled;
+    }
+
     /** Autopick is off until the player turns it on. */
     public boolean isAutopickEnabled() {
         return autopickEnabled;
@@ -50,6 +104,11 @@ public final class BackpackData {
         this.autopickEnabled = enabled;
     }
 
+    /**
+     * How many compartments exist in storage, including any hidden by a lowered configured count.
+     * Persistence must iterate this range rather than the visible one, or a lowered count would
+     * trim hidden compartments on save.
+     */
     public int storedCompartmentCount() {
         return compartments.size();
     }
@@ -87,11 +146,26 @@ public final class BackpackData {
     }
 
     /**
-     * A single compartment by index, or null when the index is outside what currently exists.
-     * Used when applying a request that names an index the client supplied.
+     * Every compartment in storage order, including hidden ones. For persistence only.
+     *
+     * <p>Callers serving a player request must use {@link #visibleCompartments(int)} instead, so a
+     * request naming a hidden compartment cannot reach one.
      */
-    public Compartment compartmentAt(int index) {
-        if (index < 0 || index >= compartments.size()) {
+    public List<Compartment> allCompartmentsForPersistence() {
+        return Collections.unmodifiableList(new ArrayList<Compartment>(compartments));
+    }
+
+    /**
+     * A single compartment by index, bounded by what a player may currently see.
+     *
+     * <p>The bound is applied here rather than by each caller, because the index normally arrives
+     * from a client request and a hidden compartment must not be reachable by naming its index.
+     *
+     * @return the compartment, or null when the index is negative, beyond what exists, or hidden
+     */
+    public Compartment visibleCompartmentAt(int index, int configuredCount) {
+        requireSensibleCount(configuredCount);
+        if (index < 0 || index >= Math.min(configuredCount, compartments.size())) {
             return null;
         }
         return compartments.get(index);

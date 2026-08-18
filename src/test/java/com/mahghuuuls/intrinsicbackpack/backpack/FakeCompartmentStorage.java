@@ -23,6 +23,17 @@ public final class FakeCompartmentStorage implements CompartmentStorage {
     }
 
     @Override
+    public int usedSlots() {
+        int used = 0;
+        for (String slot : slots) {
+            if (!EMPTY.equals(slot)) {
+                used++;
+            }
+        }
+        return used;
+    }
+
+    @Override
     public void growTo(int newSlotCount) {
         slots = SlotGrowth.grow(slots, newSlotCount, EMPTY);
     }
@@ -33,16 +44,6 @@ public final class FakeCompartmentStorage implements CompartmentStorage {
 
     public String at(int index) {
         return slots.get(index);
-    }
-
-    public int occupiedSlots() {
-        int occupied = 0;
-        for (String slot : slots) {
-            if (!EMPTY.equals(slot)) {
-                occupied++;
-            }
-        }
-        return occupied;
     }
 
     public List<String> contents() {
