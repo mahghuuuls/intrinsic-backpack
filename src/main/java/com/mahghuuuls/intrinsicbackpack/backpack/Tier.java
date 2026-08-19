@@ -8,7 +8,7 @@ package com.mahghuuuls.intrinsicbackpack.backpack;
  *
  * <p>{@link #NONE} is where every compartment starts unless a pack configures otherwise, and it is
  * the only tier that is not a capacity: a compartment at None has no storage and is locked until a
- * Backpack Container opens it. It is a tier rather than a flag on purpose. Everything that already
+ * Backpack Compartment opens it. It is a tier rather than a flag on purpose. Everything that already
  * knows how to grow a compartment, persist it, or decide which upgrade applies works on it
  * unchanged, and nothing has to ask whether a compartment is locked.
  *

@@ -8,7 +8,7 @@
   ],
   "key": {
     "M": { "item": "minecraft:gold_block" },
-    "C": { "item": "intrinsicbackpack:backpack_container" }
+    "C": { "item": "intrinsicbackpack:backpack_compartment" }
   },
   "result": { "item": "intrinsicbackpack:compartment_upgrade_uncommon", "count": 1 }
 }

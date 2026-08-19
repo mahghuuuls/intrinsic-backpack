@@ -31,13 +31,13 @@ import java.util.Map;
 public final class ModItems {
 
     /**
-     * Registry name of the item that opens a locked compartment.
+     * Registry name of the item that adds a compartment.
      *
      * <p>It is the upgrade that grants Common, so it comes out of the same walk as the others; only
-     * its name is special, because "compartment upgrade common" describes it far worse than
-     * "backpack container" does.
+     * its name is special, because it is named for what it produces. A player crafting one is
+     * adding a compartment, not upgrading a compartment they do not have yet.
      */
-    public static final String CONTAINER_NAME = "backpack_container";
+    public static final String COMPARTMENT_ITEM_NAME = "backpack_compartment";
 
     public static final CreativeTabs TAB = new CreativeTabs(Tags.MOD_ID) {
         @Override
@@ -80,7 +80,7 @@ public final class ModItems {
         ALL.clear();
 
         // Every tier above the bottom of the chain gets an item that grants it, including Common:
-        // opening a locked compartment is an upgrade like any other, and the Backpack Container is
+        // opening a locked compartment is an upgrade like any other, and the Backpack Compartment is
         // the item that does it. Walking the chain keeps that fact inside Tier, where it belongs.
         Tier tier = Tier.lowest();
         while (!tier.isMaximum()) {
@@ -109,7 +109,7 @@ public final class ModItems {
             throw new IllegalArgumentException("No item grants " + tier + "; it is where a compartment starts");
         }
         if (tier == Tier.lowest().next()) {
-            return CONTAINER_NAME;
+            return COMPARTMENT_ITEM_NAME;
         }
         return "compartment_upgrade_" + tier.name().toLowerCase(Locale.ROOT);
     }

@@ -73,10 +73,10 @@ class LockedCompartmentTest {
     }
 
     @Test
-    void onlyTheContainerOpensALockedCompartment() {
+    void onlyTheCompartmentItemOpensALockedCompartment() {
         Compartment locked = new Compartment(Tier.NONE, new FakeCompartmentStorage());
 
-        assertTrue(locked.accepts(Tier.COMMON), "the Backpack Container grants Common");
+        assertTrue(locked.accepts(Tier.COMMON), "the Backpack Compartment grants Common");
         assertFalse(locked.accepts(Tier.UNCOMMON), "a locked compartment cannot skip a tier");
         assertFalse(locked.accepts(Tier.RARE));
         assertFalse(locked.accepts(Tier.EPIC));

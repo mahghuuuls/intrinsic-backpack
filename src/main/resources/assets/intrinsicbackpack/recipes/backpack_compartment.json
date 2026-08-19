@@ -11,5 +11,5 @@
     "L": { "item": "minecraft:leather" },
     "I": { "item": "minecraft:iron_ingot" }
   },
-  "result": { "item": "intrinsicbackpack:backpack_container", "count": 1 }
+  "result": { "item": "intrinsicbackpack:backpack_compartment", "count": 1 }
 }

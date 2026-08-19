@@ -59,7 +59,7 @@ public final class BackpackConfig {
     @Config.Comment({
             "Which tier each compartment starts at, one entry per compartment, in tab order.",
             "Valid values: none, common, uncommon, rare, epic.",
-            "\"none\" means the compartment is locked until a Backpack Container is placed in it.",
+            "\"none\" means the compartment is locked until a Backpack Compartment is placed in it.",
             "An entry beyond the compartment count is ignored; a missing one is treated as none.",
             "An unrecognised value is treated as none and reported in the log.",
             "This applies only when a compartment is first created. A compartment that already",

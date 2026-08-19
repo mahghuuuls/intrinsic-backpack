@@ -9,7 +9,7 @@
   "key": {
     "N": { "item": "minecraft:nether_star" },
     "B": { "item": "minecraft:diamond_block" },
-    "C": { "item": "intrinsicbackpack:backpack_container" }
+    "C": { "item": "intrinsicbackpack:backpack_compartment" }
   },
   "result": { "item": "intrinsicbackpack:compartment_upgrade_epic", "count": 1 }
 }

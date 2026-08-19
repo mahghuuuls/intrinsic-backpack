@@ -3,12 +3,12 @@ key.intrinsicbackpack.open=Open Backpack
 
 itemGroup.intrinsicbackpack=Intrinsic Backpack
 
-item.intrinsicbackpack.backpack_container.name=Backpack Container
+item.intrinsicbackpack.backpack_compartment.name=Backpack Compartment
 item.intrinsicbackpack.compartment_upgrade_uncommon.name=Uncommon Compartment Upgrade
 item.intrinsicbackpack.compartment_upgrade_rare.name=Rare Compartment Upgrade
 item.intrinsicbackpack.compartment_upgrade_epic.name=Epic Compartment Upgrade
 
-intrinsicbackpack.tier.none=No Container
+intrinsicbackpack.tier.none=No Compartment
 intrinsicbackpack.tier.common=Common
 intrinsicbackpack.tier.uncommon=Uncommon
 intrinsicbackpack.tier.rare=Rare
@@ -18,3 +18,17 @@ intrinsicbackpack.gui.upgrade=Upgrade
 
 intrinsicbackpack.view.items=Items
 intrinsicbackpack.view.upgrade=Upgrade
+intrinsicbackpack.view.autopick=Autopick
+
+intrinsicbackpack.gui.autopick=Autopick:
+intrinsicbackpack.gui.autopick.on=On
+intrinsicbackpack.gui.autopick.off=Off
+intrinsicbackpack.gui.autopick.tip=Send picked-up items straight to the compartments that want them
+
+intrinsicbackpack.filter.mode.whitelist=Whitelist
+intrinsicbackpack.filter.mode.whitelist.tip=This compartment takes only the items below
+intrinsicbackpack.filter.mode.blacklist=Blacklist
+intrinsicbackpack.filter.mode.blacklist.tip=This compartment takes everything except the items below
+intrinsicbackpack.filter.add=Click while holding an item to add it
+intrinsicbackpack.filter.remove=Click to remove
+intrinsicbackpack.filter.full=This filter already holds %s item types

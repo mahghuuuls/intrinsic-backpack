@@ -16,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -107,8 +108,8 @@ class RecipeResourcesTest {
             if (key == null) {
                 continue;
             }
-            for (String symbol : key.keySet()) {
-                String item = key.getAsJsonObject(symbol).get("item").getAsString();
+            for (Map.Entry<String, JsonElement> symbol : key.entrySet()) {
+                String item = symbol.getValue().getAsJsonObject().get("item").getAsString();
                 if (item.startsWith(NAMESPACE + ":")) {
                     assertTrue(known.contains(item),
                             recipe + " needs " + item + ", which this mod does not register");
@@ -123,17 +124,18 @@ class RecipeResourcesTest {
     @Test
     void everyTierUpgradeIsBuiltFromAContainer() {
         // The approved cost scaling: one shared component, then materials that track progression.
-        String container = NAMESPACE + ":" + ModItems.CONTAINER_NAME;
+        String container = NAMESPACE + ":" + ModItems.COMPARTMENT_ITEM_NAME;
         for (Tier tier : Tier.values()) {
             if (tier == Tier.lowest() || tier == Tier.lowest().next()) {
                 continue;
             }
             JsonObject key = load(ModItems.registryNameFor(tier) + ".json").getAsJsonObject("key");
             boolean usesContainer = false;
-            for (String symbol : key.keySet()) {
-                usesContainer |= container.equals(key.getAsJsonObject(symbol).get("item").getAsString());
+            for (Map.Entry<String, JsonElement> symbol : key.entrySet()) {
+                usesContainer |= container.equals(
+                        symbol.getValue().getAsJsonObject().get("item").getAsString());
             }
-            assertTrue(usesContainer, tier + "'s upgrade must be built from a Backpack Container");
+            assertTrue(usesContainer, tier + "'s upgrade must be built from a Backpack Compartment");
         }
     }
 
