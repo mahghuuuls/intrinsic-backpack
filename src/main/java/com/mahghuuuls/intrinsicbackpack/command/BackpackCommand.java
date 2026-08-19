@@ -13,6 +13,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.text.TextComponentString;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Reports a player's backpack state. Reads only; nothing here can change a tier, an item, a filter,
@@ -93,10 +94,10 @@ public final class BackpackCommand extends CommandBase {
 
         for (int index = 0; index < visible.size(); index++) {
             Compartment compartment = visible.get(index);
-            lines.add("  " + (index + 1) + ": " + compartment.tier().name().toLowerCase()
+            lines.add("  " + (index + 1) + ": " + compartment.tier().name().toLowerCase(Locale.ROOT)
                     + ", " + compartment.storage().usedSlots() + "/" + compartment.storage().slotCount()
                     + " slots used"
-                    + ", filter " + compartment.filter().mode().name().toLowerCase()
+                    + ", filter " + compartment.filter().mode().name().toLowerCase(Locale.ROOT)
                     + " " + describeMarked(compartment)
                     + ", next upgrade " + describeNextUpgrade(compartment));
         }
@@ -121,7 +122,7 @@ public final class BackpackCommand extends CommandBase {
 
     private static String describeNextUpgrade(Compartment compartment) {
         return compartment.canBeUpgraded()
-                ? compartment.requiredUpgradeTier().name().toLowerCase()
+                ? compartment.requiredUpgradeTier().name().toLowerCase(Locale.ROOT)
                 : "none, fully upgraded";
     }
 }

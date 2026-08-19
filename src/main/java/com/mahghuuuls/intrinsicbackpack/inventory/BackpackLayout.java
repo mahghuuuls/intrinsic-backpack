@@ -1,0 +1,222 @@
+package com.mahghuuuls.intrinsicbackpack.inventory;
+
+import com.mahghuuuls.intrinsicbackpack.backpack.Tier;
+
+/**
+ * Where a compartment's slots, tabs and title sit on screen.
+ *
+ * <p>One place owns the arithmetic, because the container places slots and the screen draws the
+ * background from the same numbers. If they disagreed, items would render outside their slots.
+ *
+ * <p>The measurements match vanilla's chest screen, which the background is drawn from: a
+ * seventeen-pixel header, then rows of eighteen-pixel slots inset seven pixels from the left, then
+ * the player's inventory. Keeping to those numbers is what makes the panel look like part of the
+ * game rather than a mod's own rectangle.
+ *
+ * <p>Thirteen columns at every tier, and every tier is a whole number of rows: 26 is two, 52 is
+ * four, 78 is six, 91 is seven. Nothing draws a short final row, which is why the panel is wider
+ * than vanilla's chest and composed from it rather than cut from it.
+ *
+ * <p>Seven rows is the ceiling, not a preference. A panel is a header, its rows, and the player's
+ * inventory block; at eight rows the whole thing stops fitting on a 1080p screen at the default GUI
+ * scale, which is what pushed the grid wider instead of taller.
+ */
+public final class BackpackLayout {
+
+    public static final int COLUMNS = 13;
+    public static final int SLOT_SIZE = 18;
+
+    /**
+     * The panel is wider than vanilla's chest, so it is composed from that texture rather than cut
+     * from it in one piece: two seven-pixel edges and thirteen slot cells between them.
+     */
+    public static final int PANEL_EDGE = 7;
+    public static final int PANEL_WIDTH = 2 * PANEL_EDGE + COLUMNS * SLOT_SIZE;
+    public static final int GRID_LEFT = PANEL_EDGE + 1;
+
+    /** How much of vanilla's player-inventory block is interior rather than border. */
+    private static final int PLAYER_BLOCK_INTERIOR = 9 * SLOT_SIZE;
+
+    /**
+     * The player's inventory is nine wide whatever the compartment is, so its block is centred in
+     * the wider panel rather than stretched to fill it.
+     */
+    public static final int PLAYER_BLOCK_LEFT =
+            PANEL_EDGE + (COLUMNS * SLOT_SIZE - PLAYER_BLOCK_INTERIOR) / 2;
+    public static final int PLAYER_GRID_LEFT = PLAYER_BLOCK_LEFT + 1;
+    public static final int HEADER_HEIGHT = 17;
+    public static final int GRID_TOP = HEADER_HEIGHT + 1;
+
+    /** The panel's own borders, which an active tab is joined to by painting over one of them. */
+    public static final int PANEL_TOP_BORDER = 3;
+    public static final int PANEL_LEFT_BORDER = 3;
+
+    /** Where the tier name is drawn, where vanilla draws a container title. */
+    public static final int TITLE_LEFT = GRID_LEFT;
+    public static final int TITLE_TOP = 6;
+
+    /** Vanilla's font, nine pixels tall. Owned here so the grid can be kept clear of the title. */
+    public static final int FONT_HEIGHT = 9;
+
+    /** Tabs sit above the panel, outside it, the way the creative inventory places its own. */
+    public static final int TAB_WIDTH = 26;
+    public static final int TAB_HEIGHT = HEADER_HEIGHT;
+    public static final int TAB_GAP = 2;
+
+    /** An unselected tab is drawn this much lower, so the selected one stands proud of the rest. */
+    public static final int TAB_INACTIVE_DROP = 3;
+
+    /** View tabs run down the left edge, outside the panel, the way compartment tabs run along it. */
+    public static final int VIEW_TAB_WIDTH = 24;
+    public static final int VIEW_TAB_HEIGHT = 22;
+    public static final int VIEW_TAB_GAP = 2;
+
+    /** An unselected view tab is inset this far, so the selected one stands proud of the rest. */
+    public static final int VIEW_TAB_INACTIVE_DROP = 3;
+
+    /**
+     * The upgrade view: the slot and its button, side by side and centred in the panel.
+     *
+     * <p>There are two things on this view and nothing else, so they sit in the middle of it rather
+     * than tucked into the corner the slot grid starts from.
+     */
+    public static final int UPGRADE_BUTTON_WIDTH = 54;
+    public static final int UPGRADE_BUTTON_HEIGHT = 20;
+    private static final int UPGRADE_GROUP_GAP = 6;
+    private static final int UPGRADE_GROUP_WIDTH = SLOT_SIZE + UPGRADE_GROUP_GAP + UPGRADE_BUTTON_WIDTH;
+    private static final int UPGRADE_GROUP_LEFT = (PANEL_WIDTH - UPGRADE_GROUP_WIDTH) / 2;
+    private static final int UPGRADE_VIEW_HEIGHT = 40;
+
+    /**
+     * Vanilla's player-inventory block: a gap, three rows, then the hotbar. Public because the
+     * screen draws that block from the same number the layout reserves for it, and the same value
+     * owned in two places is the way the two stop agreeing.
+     */
+    public static final int PLAYER_BLOCK_HEIGHT = 96;
+
+    private BackpackLayout() {
+    }
+
+    public static int rowsFor(Tier tier) {
+        return rowsFor(tier.slotCount());
+    }
+
+    /**
+     * How many rows a compartment of this size needs.
+     *
+     * <p>Every tier is a whole number of rows, which the screen relies on: it draws full rows only.
+     * The rounding here is what would silently absorb a tier that stopped being a multiple, so a
+     * test asserts the multiple directly rather than leaving this to hide it.
+     */
+    public static int rowsFor(int slotCount) {
+        return (slotCount + COLUMNS - 1) / COLUMNS;
+    }
+
+    public static int slotX(int index) {
+        return GRID_LEFT + (index % COLUMNS) * SLOT_SIZE;
+    }
+
+    public static int slotY(int index) {
+        return GRID_TOP + (index / COLUMNS) * SLOT_SIZE;
+    }
+
+    /**
+     * How tall the part of the panel above the player's inventory is, for the view on display.
+     *
+     * <p>Each view is only as tall as it needs to be. The upgrade view padded out to the height of
+     * an Epic grid would be a screenful of empty panel around one slot.
+     */
+    public static int contentHeight(BackpackView view, Tier tier) {
+        return view == BackpackView.UPGRADE ? UPGRADE_VIEW_HEIGHT : rowsFor(tier) * SLOT_SIZE;
+    }
+
+    /** The slot holds an item, so this is the item area, one pixel inside the bevel drawn round it. */
+    public static int upgradeSlotX() {
+        return UPGRADE_GROUP_LEFT + 1;
+    }
+
+    public static int upgradeSlotY() {
+        return HEADER_HEIGHT + (UPGRADE_VIEW_HEIGHT - SLOT_SIZE) / 2;
+    }
+
+    public static int upgradeButtonX() {
+        return UPGRADE_GROUP_LEFT + SLOT_SIZE + UPGRADE_GROUP_GAP;
+    }
+
+    public static int upgradeButtonY() {
+        return HEADER_HEIGHT + (UPGRADE_VIEW_HEIGHT - UPGRADE_BUTTON_HEIGHT) / 2;
+    }
+
+    /** Top of the player's own inventory block, immediately below whatever the view shows. */
+    public static int playerBlockTop(BackpackView view, Tier tier) {
+        return HEADER_HEIGHT + contentHeight(view, tier);
+    }
+
+    /** First row of the player's main inventory, fourteen pixels into the block as in vanilla. */
+    public static int playerInventoryTop(BackpackView view, Tier tier) {
+        return playerBlockTop(view, tier) + 14;
+    }
+
+    public static int hotbarTop(BackpackView view, Tier tier) {
+        return playerInventoryTop(view, tier) + 3 * SLOT_SIZE + 4;
+    }
+
+    public static int screenWidth() {
+        return PANEL_WIDTH;
+    }
+
+    public static int screenHeight(BackpackView view, Tier tier) {
+        return playerBlockTop(view, tier) + PLAYER_BLOCK_HEIGHT;
+    }
+
+    /** Left edge of the view tabs, outside the panel, and the width a click is measured against. */
+    public static int viewTabX() {
+        return -VIEW_TAB_WIDTH;
+    }
+
+    /**
+     * Left edge of a view tab as it is drawn. An unselected tab is inset, so the selected one
+     * stands proud of the rest.
+     *
+     * <p>The clickable rectangle stays the full width for every tab, which makes the inset strip
+     * beside an unselected tab select it too. That is deliberate and forgiving; what matters is
+     * that both rectangles are defined here rather than one of them in the screen.
+     */
+    public static int viewTabDrawX(boolean active) {
+        return viewTabX() + (active ? 0 : VIEW_TAB_INACTIVE_DROP);
+    }
+
+    public static int viewTabDrawWidth(boolean active) {
+        return VIEW_TAB_WIDTH - (active ? 0 : VIEW_TAB_INACTIVE_DROP);
+    }
+
+    public static int viewTabY(int tabIndex) {
+        return HEADER_HEIGHT + 2 + tabIndex * (VIEW_TAB_HEIGHT + VIEW_TAB_GAP);
+    }
+
+    /** How far the view tabs reach down the side, so a click between them still counts as inside. */
+    public static int viewTabStripHeight(int tabCount) {
+        return tabCount <= 0 ? 0
+                : tabCount * VIEW_TAB_HEIGHT + (tabCount - 1) * VIEW_TAB_GAP;
+    }
+
+    public static int tabX(int tabIndex) {
+        return GRID_LEFT - 2 + tabIndex * (TAB_WIDTH + TAB_GAP);
+    }
+
+    /** Tabs hang above the panel, their bottom edge meeting its top. */
+    public static int tabY() {
+        return -TAB_HEIGHT;
+    }
+
+    /**
+     * How far the whole tab strip extends above the panel, including the gaps between tabs.
+     *
+     * <p>The screen needs this to know that a click landing in a gap is still a click on the
+     * backpack. Without it the gap counts as outside the window, and a click there with a stack on
+     * the cursor throws the stack on the floor.
+     */
+    public static int tabStripWidth(int tabCount) {
+        return tabCount <= 0 ? 0 : tabCount * TAB_WIDTH + (tabCount - 1) * TAB_GAP;
+    }
+}
