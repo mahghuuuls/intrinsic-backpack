@@ -29,9 +29,22 @@ public final class Backpacks {
      */
     @Nullable
     public static BackpackData of(EntityPlayer player) {
-        BackpackData backpack = raw(player);
+        return withConfiguredCompartments(raw(player));
+    }
+
+    /**
+     * Brings a backpack up to the configured compartments, at their configured starting tiers.
+     *
+     * <p>Separate from {@link #of(EntityPlayer)} so it can be tested: this is the single line that
+     * carries the starting-tier configuration into a player's backpack, and it is the kind of line
+     * that fails silently. Creation would still work, the configuration would still parse, and
+     * every player would simply get the wrong tiers with nothing to show for it.
+     */
+    @Nullable
+    static BackpackData withConfiguredCompartments(@Nullable BackpackData backpack) {
         if (backpack != null) {
-            backpack.ensureCompartments(BackpackConfig.compartmentCount());
+            backpack.ensureCompartments(BackpackConfig.compartmentCount(),
+                    BackpackConfig::startingTierFor);
         }
         return backpack;
     }

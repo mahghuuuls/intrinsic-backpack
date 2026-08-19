@@ -14,10 +14,6 @@ public final class Compartment {
     private final CompartmentStorage storage;
     private Tier tier;
 
-    public Compartment(CompartmentStorage storage) {
-        this(Tier.COMMON, storage);
-    }
-
     public Compartment(Tier tier, CompartmentStorage storage) {
         if (tier == null) {
             throw new IllegalArgumentException("Tier must not be null");

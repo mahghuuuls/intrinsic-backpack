@@ -24,6 +24,8 @@ class BackpackConfigTest {
     void theShippedDefaultsAreTheApprovedOnes() {
         assertEquals(3, BackpackConfig.compartmentCount);
         assertTrue(BackpackConfig.keepContentsOnDeath);
+        // The default that decides whether anyone can craft an upgrade at all.
+        assertTrue(BackpackConfig.enableRecipes);
     }
 
     @Test

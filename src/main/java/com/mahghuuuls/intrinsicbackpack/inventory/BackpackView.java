@@ -29,7 +29,34 @@ public enum BackpackView {
      * all: the absence is the answer, and a tab that only ever says no is worse than no tab.
      */
     public boolean isAvailableFor(Tier tier) {
-        return this != UPGRADE || !tier.isMaximum();
+        switch (this) {
+            case UPGRADE:
+                return !tier.isMaximum();
+            case ITEMS:
+                // A locked compartment has no slots, so its grid would be a panel with nothing in
+                // it. The tab is absent rather than empty: an empty grid invites a player to try to
+                // put something in it.
+                return tier.slotCount() > 0;
+            default:
+                return true;
+        }
+    }
+
+    /**
+     * The view a compartment at this tier opens on.
+     *
+     * <p>Both ends of the chain have only one view to show: a locked compartment has nothing but
+     * its upgrade panel, and a compartment at the top has nothing but its contents. Asking for the
+     * first available one means neither end needs a special case, and the client and server reach
+     * the same answer from the tier alone without another value on the wire.
+     */
+    public static BackpackView openingViewFor(Tier tier) {
+        for (BackpackView candidate : values()) {
+            if (candidate.isAvailableFor(tier)) {
+                return candidate;
+            }
+        }
+        throw new IllegalStateException("No view can be shown for tier " + tier);
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.mahghuuuls.intrinsicbackpack.autopick;
 
+import com.mahghuuuls.intrinsicbackpack.backpack.Tier;
 import com.mahghuuuls.intrinsicbackpack.backpack.BackpackData;
 import com.mahghuuuls.intrinsicbackpack.backpack.FakeCompartmentStorage;
 import com.mahghuuuls.intrinsicbackpack.backpack.FilterMode;
@@ -25,7 +26,7 @@ class AutopickRouterTest {
 
     private static BackpackData backpackWith(int compartments) {
         BackpackData backpack = new BackpackData(FakeCompartmentStorage::new);
-        backpack.ensureCompartments(compartments);
+        backpack.ensureCompartments(compartments, index -> Tier.COMMON);
         return backpack;
     }
 
@@ -152,7 +153,7 @@ class AutopickRouterTest {
     void hiddenCompartmentsAreNotConsidered() {
         BackpackData backpack = new BackpackData(FakeCompartmentStorage::new);
         backpack.setAutopickEnabled(true);
-        backpack.ensureCompartments(5);
+        backpack.ensureCompartments(5, index -> Tier.COMMON);
         markOn(backpack, 4, COBBLESTONE);
 
         RouteDecision decision = AutopickRouter.route(backpack, COUNT, COBBLESTONE, false, ALWAYS_ROOM);

@@ -29,7 +29,7 @@ class BackpackDataTest {
     void everyCompartmentStartsAtCommon() {
         BackpackData backpack = backpack();
 
-        for (Compartment compartment : backpack.ensureCompartments(3)) {
+        for (Compartment compartment : backpack.ensureCompartments(3, index -> Tier.COMMON)) {
             assertEquals(Tier.COMMON, compartment.tier());
             assertEquals(26, compartment.slotCount());
             assertEquals(26, compartment.storage().slotCount());
@@ -51,7 +51,7 @@ class BackpackDataTest {
     void ensureIsTheOnlyPlaceCompartmentsAreCreated() {
         BackpackData backpack = backpack();
 
-        backpack.ensureCompartments(3);
+        backpack.ensureCompartments(3, index -> Tier.COMMON);
 
         assertEquals(3, backpack.storedCompartmentCount());
         assertEquals(3, backpack.visibleCompartments(3).size());
@@ -60,7 +60,7 @@ class BackpackDataTest {
     @Test
     void theConfiguredCountDecidesHowManyAreVisible() {
         BackpackData backpack = backpack();
-        backpack.ensureCompartments(5);
+        backpack.ensureCompartments(5, index -> Tier.COMMON);
 
         assertEquals(3, backpack.visibleCompartments(3).size());
         assertEquals(5, backpack.visibleCompartments(5).size());
@@ -69,9 +69,9 @@ class BackpackDataTest {
     @Test
     void loweringTheCountHidesCompartmentsWithoutDiscardingThem() {
         BackpackData backpack = backpack();
-        backpack.ensureCompartments(5).get(4).raiseTier();
+        backpack.ensureCompartments(5, index -> Tier.COMMON).get(4).raiseTier();
 
-        List<Compartment> afterLowering = backpack.ensureCompartments(2);
+        List<Compartment> afterLowering = backpack.ensureCompartments(2, index -> Tier.COMMON);
 
         assertEquals(2, afterLowering.size());
         assertEquals(5, backpack.storedCompartmentCount(), "hidden compartments must be retained");
@@ -80,12 +80,12 @@ class BackpackDataTest {
     @Test
     void raisingTheCountRestoresTheSameCompartments() {
         BackpackData backpack = backpack();
-        Compartment third = backpack.ensureCompartments(3).get(2);
+        Compartment third = backpack.ensureCompartments(3, index -> Tier.COMMON).get(2);
         third.raiseTier();
         third.filter().mark(COBBLESTONE);
-        backpack.ensureCompartments(2);
+        backpack.ensureCompartments(2, index -> Tier.COMMON);
 
-        Compartment restored = backpack.ensureCompartments(3).get(2);
+        Compartment restored = backpack.ensureCompartments(3, index -> Tier.COMMON).get(2);
 
         assertSame(third, restored);
         assertEquals(Tier.UNCOMMON, restored.tier());
@@ -95,9 +95,9 @@ class BackpackDataTest {
     @Test
     void raisingBeyondAnyPreviousCountCreatesNewCommonCompartments() {
         BackpackData backpack = backpack();
-        backpack.ensureCompartments(3);
+        backpack.ensureCompartments(3, index -> Tier.COMMON);
 
-        List<Compartment> widened = backpack.ensureCompartments(5);
+        List<Compartment> widened = backpack.ensureCompartments(5, index -> Tier.COMMON);
 
         assertEquals(Tier.COMMON, widened.get(3).tier());
         assertEquals(Tier.COMMON, widened.get(4).tier());
@@ -107,9 +107,9 @@ class BackpackDataTest {
     @Test
     void aReturnedListSurvivesLaterCompartmentCreation() {
         BackpackData backpack = backpack();
-        List<Compartment> held = backpack.ensureCompartments(3);
+        List<Compartment> held = backpack.ensureCompartments(3, index -> Tier.COMMON);
 
-        backpack.ensureCompartments(5);
+        backpack.ensureCompartments(5, index -> Tier.COMMON);
 
         assertEquals(3, held.size(), "an earlier result must not be invalidated by later growth");
         assertNotNull(held.get(0).tier());
@@ -119,7 +119,7 @@ class BackpackDataTest {
     void aNonsensicalCountIsRefused() {
         BackpackData backpack = backpack();
 
-        assertThrows(IllegalArgumentException.class, () -> backpack.ensureCompartments(0));
+        assertThrows(IllegalArgumentException.class, () -> backpack.ensureCompartments(0, index -> Tier.COMMON));
         assertThrows(IllegalArgumentException.class, () -> backpack.visibleCompartments(-1));
     }
 
@@ -131,7 +131,7 @@ class BackpackDataTest {
     @Test
     void compartmentLookupRefusesAnIndexThatDoesNotExist() {
         BackpackData backpack = backpack();
-        backpack.ensureCompartments(3);
+        backpack.ensureCompartments(3, index -> Tier.COMMON);
 
         assertNotNull(backpack.visibleCompartmentAt(2, 3));
         assertNull(backpack.visibleCompartmentAt(3, 3));
@@ -141,7 +141,7 @@ class BackpackDataTest {
     @Test
     void compartmentLookupRefusesAnIndexHiddenByALoweredCount() {
         BackpackData backpack = backpack();
-        backpack.ensureCompartments(5);
+        backpack.ensureCompartments(5, index -> Tier.COMMON);
 
         assertNotNull(backpack.visibleCompartmentAt(2, 3));
         assertNull(backpack.visibleCompartmentAt(3, 3),
@@ -152,7 +152,7 @@ class BackpackDataTest {
     @Test
     void persistenceSeesEveryStoredCompartmentIncludingHiddenOnes() {
         BackpackData backpack = backpack();
-        backpack.ensureCompartments(5);
+        backpack.ensureCompartments(5, index -> Tier.COMMON);
 
         assertEquals(5, backpack.allCompartmentsForPersistence().size(),
                 "serialising only the visible ones would trim hidden compartments on save");
@@ -162,9 +162,9 @@ class BackpackDataTest {
     @Test
     void visibleCompartmentsCannotBeChangedThroughTheExposedView() {
         BackpackData backpack = backpack();
-        backpack.ensureCompartments(3);
+        backpack.ensureCompartments(3, index -> Tier.COMMON);
 
         assertThrows(UnsupportedOperationException.class,
-                () -> backpack.visibleCompartments(3).add(new Compartment(new FakeCompartmentStorage())));
+                () -> backpack.visibleCompartments(3).add(new Compartment(Tier.COMMON, new FakeCompartmentStorage())));
     }
 }

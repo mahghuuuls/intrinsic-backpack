@@ -78,7 +78,7 @@ class BackpackDataLoadTest {
         BackpackData restored = BackpackData.restored(FakeCompartmentStorage::new,
                 Collections.singletonList(compartment(Tier.RARE)));
 
-        List<Compartment> visible = restored.ensureCompartments(3);
+        List<Compartment> visible = restored.ensureCompartments(3, index -> Tier.COMMON);
 
         assertEquals(3, visible.size());
         assertEquals(Tier.RARE, visible.get(0).tier(), "the loaded compartment keeps its tier");
@@ -89,12 +89,12 @@ class BackpackDataLoadTest {
     void adoptingCarriesCompartmentsAndAutopickToTheReplacement() {
         BackpackData original = empty();
         original.setAutopickEnabled(true);
-        Compartment first = original.ensureCompartments(3).get(0);
+        Compartment first = original.ensureCompartments(3, index -> Tier.COMMON).get(0);
         first.raiseTier();
         first.filter().mark(COBBLESTONE);
 
         BackpackData replacement = empty();
-        replacement.ensureCompartments(3);
+        replacement.ensureCompartments(3, index -> Tier.COMMON);
         replacement.adoptStateFrom(original);
 
         assertTrue(replacement.isAutopickEnabled());
@@ -107,7 +107,7 @@ class BackpackDataLoadTest {
     @Test
     void adoptingCarriesHiddenCompartmentsToo() {
         BackpackData original = empty();
-        original.ensureCompartments(5);
+        original.ensureCompartments(5, index -> Tier.COMMON);
 
         BackpackData replacement = empty();
         replacement.adoptStateFrom(original);
@@ -119,10 +119,10 @@ class BackpackDataLoadTest {
     @Test
     void adoptingReplacesRatherThanAppends() {
         BackpackData original = empty();
-        original.ensureCompartments(2);
+        original.ensureCompartments(2, index -> Tier.COMMON);
 
         BackpackData replacement = empty();
-        replacement.ensureCompartments(5);
+        replacement.ensureCompartments(5, index -> Tier.COMMON);
         replacement.adoptStateFrom(original);
 
         assertEquals(2, replacement.storedCompartmentCount(),
@@ -133,7 +133,7 @@ class BackpackDataLoadTest {
     void adoptingLeavesTheSourceUntouched() {
         BackpackData original = empty();
         original.setAutopickEnabled(true);
-        original.ensureCompartments(3);
+        original.ensureCompartments(3, index -> Tier.COMMON);
 
         BackpackData replacement = empty();
         replacement.adoptStateFrom(original);

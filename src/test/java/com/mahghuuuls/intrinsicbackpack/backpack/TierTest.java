@@ -76,9 +76,9 @@ class TierTest {
     void anOrdinalFromOutsideTheTableReadsAsTheSmallestTier() {
         // A tier arrives over the network as a number. A value this enum has no meaning for must
         // never resolve to a larger compartment than the sender has, so it reads as the smallest.
-        assertEquals(Tier.COMMON, Tier.fromOrdinal(-1));
-        assertEquals(Tier.COMMON, Tier.fromOrdinal(Tier.values().length));
-        assertEquals(Tier.COMMON, Tier.fromOrdinal(Integer.MAX_VALUE));
-        assertEquals(Tier.COMMON, Tier.fromOrdinal(Integer.MIN_VALUE));
+        assertEquals(Tier.NONE, Tier.fromOrdinal(-1));
+        assertEquals(Tier.NONE, Tier.fromOrdinal(Tier.values().length));
+        assertEquals(Tier.NONE, Tier.fromOrdinal(Integer.MAX_VALUE));
+        assertEquals(Tier.NONE, Tier.fromOrdinal(Integer.MIN_VALUE));
     }
 }

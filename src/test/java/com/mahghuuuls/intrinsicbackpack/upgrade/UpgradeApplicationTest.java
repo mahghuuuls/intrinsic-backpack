@@ -4,7 +4,6 @@ import com.mahghuuuls.intrinsicbackpack.backpack.Compartment;
 import com.mahghuuuls.intrinsicbackpack.backpack.Tier;
 import com.mahghuuuls.intrinsicbackpack.capability.ItemStackCompartmentStorage;
 import com.mahghuuuls.intrinsicbackpack.item.CompartmentUpgradeItem;
-import com.mahghuuuls.intrinsicbackpack.item.UpgradeCoreItem;
 import net.minecraft.init.Bootstrap;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
@@ -113,11 +112,13 @@ class UpgradeApplicationTest {
     }
 
     @Test
-    void theCraftingIngredientIsNotAnUpgrade() {
+    void aContainerIsRefusedByACompartmentAlreadyOpen() {
+        // The Container grants Common, so a compartment already there has nothing to gain from it.
+        // It is refused for the ordinary reason, not by a special case about crafting ingredients.
         Compartment common = compartment(Tier.COMMON);
-        panel.setStackInSlot(0, new ItemStack(new UpgradeCoreItem(), 1));
+        panel.setStackInSlot(0, new ItemStack(new CompartmentUpgradeItem(Tier.COMMON), 1));
 
-        assertEquals(UpgradeResult.NO_UPGRADE_PRESENT, UpgradeApplication.apply(common, panel));
+        assertEquals(UpgradeResult.WRONG_UPGRADE, UpgradeApplication.apply(common, panel));
 
         assertEquals(Tier.COMMON, common.tier());
         assertEquals(1, panel.getStackInSlot(0).getCount());

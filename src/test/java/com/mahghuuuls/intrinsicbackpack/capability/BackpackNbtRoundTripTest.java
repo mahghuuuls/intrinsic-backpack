@@ -37,7 +37,7 @@ class BackpackNbtRoundTripTest {
     private static BackpackData populated() {
         BackpackData backpack = BackpackCapability.newBackpack();
         backpack.setAutopickEnabled(true);
-        List<Compartment> compartments = backpack.ensureCompartments(5);
+        List<Compartment> compartments = backpack.ensureCompartments(5, index -> Tier.COMMON);
         compartments.get(0).raiseTier();
         compartments.get(4).raiseTier();
         compartments.get(4).raiseTier();
@@ -47,6 +47,47 @@ class BackpackNbtRoundTripTest {
         return backpack;
     }
 
+
+    @Test
+    void aLockedCompartmentSurvivesASaveAndLoad() {
+        // A compartment at None serialises a zero-size handler. Reading that back depends on the
+        // stored-size guard accepting zero, which nothing else pins: a guard that rejected it would
+        // replace the compartment with a fresh one and the player would see no difference until
+        // their tiers were wrong. This is REQ-033's death and logout criterion at the storage layer.
+        BackpackData backpack = BackpackCapability.newBackpack();
+        List<Compartment> compartments = backpack.ensureCompartments(3, index -> Tier.NONE);
+        compartments.get(1).raiseTier();
+        storageOf(compartments.get(1)).setStackInSlot(0, new ItemStack(Items.DIAMOND, 4));
+
+        BackpackData loaded = BackpackCapability.read(
+                (NBTTagCompound) BackpackCapability.write(backpack), "TestPlayer");
+
+        List<Compartment> after = loaded.visibleCompartments(3);
+        assertEquals(Tier.NONE, after.get(0).tier(), "a locked compartment must load back locked");
+        assertEquals(0, after.get(0).storage().slotCount(), "and must still hold nothing");
+        assertEquals(Tier.NONE, after.get(2).tier());
+        assertEquals(Tier.COMMON, after.get(1).tier(), "the one that was opened stays open");
+        assertEquals(Items.DIAMOND, storageOf(after.get(1)).getStackInSlot(0).getItem());
+        assertEquals(4, storageOf(after.get(1)).getStackInSlot(0).getCount());
+    }
+
+    @Test
+    void aLockedCompartmentCanStillBeOpenedAfterALoad() {
+        // Growing from a handler that was persisted at zero, rather than one created at zero. If
+        // the load path left the storage in a state growth could not use, this is where it shows.
+        BackpackData backpack = BackpackCapability.newBackpack();
+        backpack.ensureCompartments(1, index -> Tier.NONE);
+
+        BackpackData loaded = BackpackCapability.read(
+                (NBTTagCompound) BackpackCapability.write(backpack), "TestPlayer");
+        Compartment reloaded = loaded.visibleCompartments(1).get(0);
+        reloaded.raiseTier();
+
+        assertEquals(Tier.COMMON, reloaded.tier());
+        assertEquals(26, reloaded.storage().slotCount());
+        storageOf(reloaded).setStackInSlot(25, new ItemStack(Items.DIAMOND, 1));
+        assertEquals(Items.DIAMOND, storageOf(reloaded).getStackInSlot(25).getItem());
+    }
     @Test
     void aRoundTripPreservesTiersContentsAndAutopick() {
         BackpackData loaded = BackpackCapability.read(BackpackCapability.write(populated()), "TestPlayer");
@@ -75,7 +116,7 @@ class BackpackNbtRoundTripTest {
     @Test
     void autopickOffSurvivesToo() {
         BackpackData off = BackpackCapability.newBackpack();
-        off.ensureCompartments(3);
+        off.ensureCompartments(3, index -> Tier.COMMON);
 
         assertFalse(BackpackCapability.read(BackpackCapability.write(off), "TestPlayer").isAutopickEnabled());
     }

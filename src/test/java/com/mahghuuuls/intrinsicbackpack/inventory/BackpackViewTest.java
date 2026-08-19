@@ -47,15 +47,16 @@ class BackpackViewTest {
         for (Tier tier : Tier.values()) {
             assertEquals(!tier.isMaximum(), BackpackView.UPGRADE.isAvailableFor(tier),
                     "the upgrade view at " + tier);
-            assertTrue(BackpackView.ITEMS.isAvailableFor(tier),
-                    "the contents are always worth showing, at " + tier);
+            assertEquals(tier.slotCount() > 0, BackpackView.ITEMS.isAvailableFor(tier),
+                    "the contents are worth showing only where there are some, at " + tier);
         }
     }
 
     @Test
     void theScreenOpensOnTheContents() {
-        // The open path sends no view, so the client assumes this one. If the first constant ever
-        // changed, an opening screen would show something other than the compartment.
+        // Both sides derive the opening view from the tier, and both walk this enum in order, so
+        // they agree only while the same constant comes first. The switch path does carry the view
+        // on the wire; the open path has no room for it and depends on this.
         assertSame(BackpackView.ITEMS, BackpackView.values()[0]);
     }
 }

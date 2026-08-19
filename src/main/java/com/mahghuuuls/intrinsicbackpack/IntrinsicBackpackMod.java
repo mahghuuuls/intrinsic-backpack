@@ -41,6 +41,7 @@ public class IntrinsicBackpackMod {
         if (clamped != null) {
             LOGGER.warn(clamped);
         }
+        BackpackConfig.reportUnknownStartingTiers();
     }
 
     @Mod.EventHandler

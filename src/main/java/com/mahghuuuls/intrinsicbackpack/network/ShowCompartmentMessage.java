@@ -35,7 +35,7 @@ public class ShowCompartmentMessage implements IMessage {
                                   BackpackView view) {
         this.windowId = windowId;
         this.compartmentIndex = compartmentIndex;
-        this.tierOrdinal = tier == null ? Tier.COMMON.ordinal() : tier.ordinal();
+        this.tierOrdinal = tier == null ? Tier.lowest().ordinal() : tier.ordinal();
         this.visibleCount = visibleCount;
         this.viewOrdinal = view == null ? BackpackView.ITEMS.ordinal() : view.ordinal();
     }

@@ -1,12 +1,18 @@
 package com.mahghuuuls.intrinsicbackpack.config;
 
+import com.mahghuuuls.intrinsicbackpack.IntrinsicBackpackMod;
 import com.mahghuuuls.intrinsicbackpack.Tags;
+import com.mahghuuuls.intrinsicbackpack.backpack.Tier;
 import net.minecraftforge.common.config.Config;
 import net.minecraftforge.common.config.ConfigManager;
 import net.minecraftforge.fml.client.event.ConfigChangedEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
+
+import java.util.Locale;
+import java.util.Set;
+import java.util.concurrent.ConcurrentSkipListSet;
 
 /**
  * Every server-side option this mod has, and the single place their values are read from.
@@ -20,6 +26,9 @@ public final class BackpackConfig {
     // Deliberately private. Forge reflects over every public field of a @Config class during sync
     // and tries to assign each one, so a public static final constant here crashes mod construction
     // with "Can not set static final int field". Keep non-option constants out of the public surface.
+    /** Names already reported as unrecognised, so a mistyped configuration is logged once. */
+    private static final Set<String> reportedUnknownTiers = new ConcurrentSkipListSet<String>();
+
     private static final int MIN_COMPARTMENTS = 1;
     private static final int MAX_COMPARTMENTS = 5;
 
@@ -46,6 +55,29 @@ public final class BackpackConfig {
     })
     public static boolean keepContentsOnDeath = true;
 
+    @Config.Name("starting_tiers")
+    @Config.Comment({
+            "Which tier each compartment starts at, one entry per compartment, in tab order.",
+            "Valid values: none, common, uncommon, rare, epic.",
+            "\"none\" means the compartment is locked until a Backpack Container is placed in it.",
+            "An entry beyond the compartment count is ignored; a missing one is treated as none.",
+            "An unrecognised value is treated as none and reported in the log.",
+            "This applies only when a compartment is first created. A compartment that already",
+            "exists keeps its tier, so changing this never alters an existing player's backpack."
+    })
+    @Config.RequiresWorldRestart
+    public static String[] startingTiers = {"none", "none", "none"};
+
+    @Config.Name("enable_recipes")
+    @Config.Comment({
+            "Ship the default crafting recipes for the upgrade items.",
+            "When false, no recipe produces them and the items stay registered: a pack can still",
+            "grant them by loot, by command, or with its own recipe.",
+            "Recipes are read once when the game loads, so this takes effect on restart."
+    })
+    @Config.RequiresMcRestart
+    public static boolean enableRecipes = true;
+
     private BackpackConfig() {
     }
 
@@ -62,6 +94,79 @@ public final class BackpackConfig {
 
     public static boolean keepContentsOnDeath() {
         return keepContentsOnDeath;
+    }
+
+    public static boolean recipesEnabled() {
+        return enableRecipes;
+    }
+
+    /**
+     * The tier a compartment at this index starts at, for a compartment being created now.
+     *
+     * <p>Reads positionally: the first entry is the first compartment. An index the list does not
+     * cover, and a name the list gets wrong, both read as the locked tier. That is the answer that
+     * cannot do harm, because it grants nothing: a typo can never hand out storage a pack did not
+     * configure, and the reverse mistake would be invisible.
+     */
+    public static Tier startingTierFor(int compartmentIndex) {
+        String[] configured = startingTiers;
+        if (configured == null || compartmentIndex < 0 || compartmentIndex >= configured.length) {
+            return Tier.lowest();
+        }
+
+        String name = configured[compartmentIndex];
+        Tier tier = Tier.byName(name);
+        if (tier == null) {
+            reportUnknownTier(compartmentIndex, name);
+            return Tier.lowest();
+        }
+        return tier;
+    }
+
+    /**
+     * Reports every entry this mod does not recognise, once, at startup.
+     *
+     * <p>{@link #startingTierFor} only reads the entry for a compartment being created, so a typo
+     * against a compartment a player already has would otherwise never be read and never be
+     * reported. A pack author would get no signal at all, in any log, for as long as the mistake
+     * stood.
+     */
+    public static void reportUnknownStartingTiers() {
+        String[] configured = startingTiers;
+        if (configured == null) {
+            return;
+        }
+        for (int index = 0; index < configured.length; index++) {
+            if (Tier.byName(configured[index]) == null) {
+                reportUnknownTier(index, configured[index]);
+            }
+        }
+    }
+
+    /**
+     * Reports a name this mod does not recognise, once per value rather than once per compartment
+     * created. Every login creates compartments, and a mistyped configuration would otherwise fill
+     * the log with the same line for as long as it went uncorrected.
+     */
+    private static void reportUnknownTier(int compartmentIndex, String name) {
+        String key = compartmentIndex + "=" + name;
+        if (reportedUnknownTiers.add(key)) {
+            IntrinsicBackpackMod.LOGGER.warn(
+                    "starting_tiers entry {} is \"{}\", which is not a tier. Valid values are {}. "
+                            + "That compartment will start locked.",
+                    compartmentIndex + 1, name, validTierNames());
+        }
+    }
+
+    private static String validTierNames() {
+        StringBuilder names = new StringBuilder();
+        for (Tier tier : Tier.values()) {
+            if (names.length() > 0) {
+                names.append(", ");
+            }
+            names.append(tier.name().toLowerCase(Locale.ROOT));
+        }
+        return names.toString();
     }
 
     private static int clamp(int value) {

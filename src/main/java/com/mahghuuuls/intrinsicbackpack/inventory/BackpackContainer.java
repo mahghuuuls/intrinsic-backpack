@@ -54,7 +54,7 @@ public class BackpackContainer extends Container {
 
     private int compartmentCount;
     private int activeIndex;
-    private Tier activeTier = Tier.COMMON;
+    private Tier activeTier = Tier.lowest();
     private BackpackView view = BackpackView.ITEMS;
 
     /**
@@ -81,6 +81,11 @@ public class BackpackContainer extends Container {
         this.compartmentCount = BackpackConfig.compartmentCount();
         this.activeIndex = visibleOrFirst(activeIndex);
         rebuildSlots();
+        // A locked compartment has no contents to open on, and a compartment at the top has no
+        // upgrade panel. Both sides work this out from the tier alone, so it needs no wire value.
+        if (leaveUnavailableView()) {
+            rebuildSlots();
+        }
     }
 
     private BackpackContainer(EntityPlayer player, int activeIndex, Tier tier, int compartmentCount) {
@@ -92,6 +97,7 @@ public class BackpackContainer extends Container {
         this.compartmentCount = compartmentCount;
         this.activeIndex = activeIndex;
         this.activeTier = tier;
+        this.view = BackpackView.openingViewFor(tier);
         reportImpossibleShape(activeIndex, compartmentCount);
         rebuildSlots();
     }
@@ -153,7 +159,7 @@ public class BackpackContainer extends Container {
         if (view.isAvailableFor(activeTier)) {
             return false;
         }
-        view = BackpackView.ITEMS;
+        view = BackpackView.openingViewFor(activeTier);
         return true;
     }
 
@@ -264,7 +270,9 @@ public class BackpackContainer extends Container {
         IItemHandler storage;
         if (backpack != null) {
             Compartment active = activeCompartment();
-            activeTier = active == null ? Tier.COMMON : active.tier();
+            // No compartment means nothing to show, which is what the bottom of the chain is. The
+            // old fallback of Common would have claimed 26 slots the server does not have.
+            activeTier = active == null ? Tier.lowest() : active.tier();
             // The concrete storage is what implements Forge's item handler. The domain interface
             // deliberately does not, so that the backpack package stays free of Forge types.
             storage = active == null ? null : (ItemStackCompartmentStorage) active.storage();

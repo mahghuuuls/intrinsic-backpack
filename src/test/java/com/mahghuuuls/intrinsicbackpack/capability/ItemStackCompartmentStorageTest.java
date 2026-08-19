@@ -2,6 +2,7 @@ package com.mahghuuuls.intrinsicbackpack.capability;
 
 import com.mahghuuuls.intrinsicbackpack.backpack.Compartment;
 import com.mahghuuuls.intrinsicbackpack.backpack.Tier;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.init.Bootstrap;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
@@ -27,6 +28,21 @@ class ItemStackCompartmentStorageTest {
         Bootstrap.register();
     }
 
+
+    @Test
+    void aStoredSizeOfZeroIsAcceptedRatherThanTreatedAsDamage() {
+        // A locked compartment persists a zero-size handler. Rejecting that would not lose anything
+        // visible, because the load path substitutes a fresh compartment which is also empty, so
+        // every player would keep their locked compartments and never notice. What they would get
+        // is a corruption report in the log on every load, for data that is exactly right.
+        ItemStackCompartmentStorage locked = new ItemStackCompartmentStorage();
+        NBTTagCompound saved = locked.serializeNBT();
+
+        ItemStackCompartmentStorage loaded = new ItemStackCompartmentStorage();
+        loaded.deserializeNBT(saved);
+
+        assertEquals(0, loaded.slotCount());
+    }
     @Test
     void growingKeepsEveryStackAtItsIndex() {
         ItemStackCompartmentStorage storage = new ItemStackCompartmentStorage();
@@ -45,7 +61,7 @@ class ItemStackCompartmentStorageTest {
 
     @Test
     void aFullCompartmentSurvivesEveryTierUpgrade() {
-        Compartment compartment = new Compartment(new ItemStackCompartmentStorage());
+        Compartment compartment = new Compartment(Tier.COMMON, new ItemStackCompartmentStorage());
         ItemStackCompartmentStorage storage = (ItemStackCompartmentStorage) compartment.storage();
         for (int slot = 0; slot < Tier.COMMON.slotCount(); slot++) {
             storage.setStackInSlot(slot, new ItemStack(Items.DIAMOND, slot + 1));

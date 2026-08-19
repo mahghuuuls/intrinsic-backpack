@@ -2,7 +2,6 @@ package com.mahghuuuls.intrinsicbackpack.inventory;
 
 import com.mahghuuuls.intrinsicbackpack.backpack.Tier;
 import com.mahghuuuls.intrinsicbackpack.item.CompartmentUpgradeItem;
-import com.mahghuuuls.intrinsicbackpack.item.UpgradeCoreItem;
 import net.minecraft.init.Bootstrap;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
@@ -39,9 +38,10 @@ class UpgradeSlotTest {
     }
 
     @Test
-    void theCraftingIngredientIsRefused() {
-        // It upgrades nothing on its own. Holding it would look like it might.
-        assertFalse(slot.isItemValid(new ItemStack(new UpgradeCoreItem())));
+    void theBackpackContainerIsAccepted() {
+        // It opens a locked compartment, so it is an upgrade like any other and the panel holds it.
+        // It used to be a crafting ingredient the panel refused, which is the opposite of this.
+        assertTrue(slot.isItemValid(new ItemStack(new CompartmentUpgradeItem(Tier.COMMON))));
     }
 
     @Test

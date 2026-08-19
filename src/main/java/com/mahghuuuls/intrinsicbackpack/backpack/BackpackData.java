@@ -3,6 +3,7 @@ package com.mahghuuuls.intrinsicbackpack.backpack;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.IntFunction;
 import java.util.function.Supplier;
 
 /**
@@ -16,7 +17,7 @@ import java.util.function.Supplier;
  * configuration ownership in one place and keeps this testable.
  *
  * <p>Creating compartments and reading them are deliberately separate operations.
- * {@link #ensureCompartments(int)} is the single place compartments come into existence, called
+ * {@link #ensureCompartments(int, IntFunction)} is the single place compartments come into existence, called
  * when a backpack is loaded or opened. {@link #visibleCompartments(int)} only reads, so paths that
  * must not alter saved state, such as autopick routing on every item pickup, cannot create
  * anything by asking a question.
@@ -45,7 +46,7 @@ public final class BackpackData {
      * Rebuilds a backpack from persisted compartments, in their stored order.
      *
      * <p>This is the load path, and the only way compartments enter a backpack other than
-     * {@link #ensureCompartments(int)}. It accepts every persisted compartment regardless of the
+     * {@link #ensureCompartments(int, IntFunction)}. It accepts every persisted compartment regardless of the
      * currently configured count, which is what makes a lowered count hide compartments rather
      * than discard them.
      *
@@ -115,17 +116,29 @@ public final class BackpackData {
 
     /**
      * Creates any compartment below {@code configuredCount} that does not exist yet, so a raised
-     * count produces new Common compartments while previously created ones keep their tier,
-     * contents, and filter.
+     * count produces new compartments while previously created ones keep their tier, contents, and
+     * filter.
+     *
+     * <p>A new compartment starts at the tier {@code startingTiers} gives for its index, which is
+     * how a pack decides what a player begins with. That only ever applies here, at creation. A
+     * compartment that already exists is never touched, so editing the configuration cannot hand
+     * tiers to players already on a world, and never has to take one back.
      *
      * <p>This never removes anything. Lowering the count simply leaves the surplus untouched.
      *
+     * @param startingTiers the tier each compartment index starts at; an index it does not cover
+     *                      starts at the bottom of the chain
      * @return the compartments now visible, as an independent list
      */
-    public List<Compartment> ensureCompartments(int configuredCount) {
+    public List<Compartment> ensureCompartments(int configuredCount, IntFunction<Tier> startingTiers) {
         requireSensibleCount(configuredCount);
+        if (startingTiers == null) {
+            throw new IllegalArgumentException("Starting tiers must be supplied, even if every one is the lowest");
+        }
         while (compartments.size() < configuredCount) {
-            compartments.add(new Compartment(storageFactory.get()));
+            Tier starting = startingTiers.apply(compartments.size());
+            compartments.add(new Compartment(starting == null ? Tier.lowest() : starting,
+                    storageFactory.get()));
         }
         return visibleCompartments(configuredCount);
     }

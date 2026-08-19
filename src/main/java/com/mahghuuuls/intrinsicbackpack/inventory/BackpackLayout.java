@@ -80,8 +80,12 @@ public final class BackpackLayout {
      * <p>There are two things on this view and nothing else, so they sit in the middle of it rather
      * than tucked into the corner the slot grid starts from.
      */
-    public static final int UPGRADE_BUTTON_WIDTH = 54;
-    public static final int UPGRADE_BUTTON_HEIGHT = 20;
+    /**
+     * Square, and the size of the slot beside it. It carries a symbol rather than a word, so it does
+     * not have to be as wide as the longest translation of "Upgrade".
+     */
+    public static final int UPGRADE_BUTTON_WIDTH = SLOT_SIZE;
+    public static final int UPGRADE_BUTTON_HEIGHT = SLOT_SIZE;
     private static final int UPGRADE_GROUP_GAP = 6;
     private static final int UPGRADE_GROUP_WIDTH = SLOT_SIZE + UPGRADE_GROUP_GAP + UPGRADE_BUTTON_WIDTH;
     private static final int UPGRADE_GROUP_LEFT = (PANEL_WIDTH - UPGRADE_GROUP_WIDTH) / 2;
@@ -143,8 +147,13 @@ public final class BackpackLayout {
         return UPGRADE_GROUP_LEFT + SLOT_SIZE + UPGRADE_GROUP_GAP;
     }
 
+    /**
+     * Aligned with the slot's bevel rather than with the item inside it. The slot position is the
+     * item area, one pixel in from the cell drawn around it, so centring the two independently puts
+     * their visible edges a pixel apart.
+     */
     public static int upgradeButtonY() {
-        return HEADER_HEIGHT + (UPGRADE_VIEW_HEIGHT - UPGRADE_BUTTON_HEIGHT) / 2;
+        return upgradeSlotY() - 1;
     }
 
     /** Top of the player's own inventory block, immediately below whatever the view shows. */

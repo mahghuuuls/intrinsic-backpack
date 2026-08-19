@@ -47,6 +47,9 @@ public class GuiBackpack extends GuiContainer {
 
     private static final int UPGRADE_BUTTON_ID = 0;
 
+    private static final ResourceLocation UPGRADE_ICON =
+            new ResourceLocation("intrinsicbackpack", "textures/gui/upgrade_arrow.png");
+
     /** A dark tint over the ghost item, so it reads as a hint and not as something the player has. */
     private static final int GHOST_TINT = 0xB0202020;
 
@@ -73,11 +76,10 @@ public class GuiBackpack extends GuiContainer {
             return;
         }
 
-        upgradeButton = new GuiButton(UPGRADE_BUTTON_ID,
+        upgradeButton = new IconButton(UPGRADE_BUTTON_ID,
                 guiLeft + BackpackLayout.upgradeButtonX(),
                 guiTop + BackpackLayout.upgradeButtonY(),
-                BackpackLayout.UPGRADE_BUTTON_WIDTH, BackpackLayout.UPGRADE_BUTTON_HEIGHT,
-                I18n.format("intrinsicbackpack.gui.upgrade"));
+                BackpackLayout.UPGRADE_BUTTON_WIDTH, UPGRADE_ICON);
         // Set here as well as each tick. A button defaults to enabled, so without this it would be
         // pressable for one tick after every rebuild, including the rebuild that follows a
         // successful upgrade, when the panel it is asking about has just been emptied.
@@ -539,10 +541,10 @@ public class GuiBackpack extends GuiContainer {
         if (view == BackpackView.ITEMS) {
             return new ItemStack(Item.getItemFromBlock(Blocks.CHEST));
         }
-        Tier tier = backpackContainer.activeTier();
-        Item upgrade = tier.isMaximum() ? ModItems.baseUpgrade()
-                : ModItems.upgradeFor(tier.next());
-        return upgrade == null ? ItemStack.EMPTY : new ItemStack(upgrade);
+        // The upgrade tab is not drawn at the top of the chain, so there is always a next tier to
+        // show here. For a locked compartment that is the Backpack Container, which is the whole
+        // point of the tab: it shows what opens this compartment before the player clicks it.
+        return requiredUpgrade();
     }
 
     private void drawTabs() {
@@ -597,7 +599,24 @@ public class GuiBackpack extends GuiContainer {
         drawViewTabIcons();
         drawViewTabTooltip(mouseX, mouseY);
         drawUpgradeGhostTooltip(mouseX, mouseY);
+        drawUpgradeButtonTooltip(mouseX, mouseY);
         this.renderHoveredToolTip(mouseX, mouseY);
+    }
+
+    /**
+     * Names the upgrade button on hover, since it carries a symbol rather than a word.
+     *
+     * <p>An arrow is legible enough to press but not enough to be sure about, and this is the only
+     * control in the mod that consumes an item.
+     */
+    private void drawUpgradeButtonTooltip(int mouseX, int mouseY) {
+        if (upgradeButton == null || !upgradeButton.visible) {
+            return;
+        }
+        if (mouseX >= upgradeButton.x && mouseX < upgradeButton.x + upgradeButton.width
+                && mouseY >= upgradeButton.y && mouseY < upgradeButton.y + upgradeButton.height) {
+            drawHoveringText(I18n.format("intrinsicbackpack.gui.upgrade"), mouseX, mouseY);
+        }
     }
 
     private void drawViewTabTooltip(int mouseX, int mouseY) {

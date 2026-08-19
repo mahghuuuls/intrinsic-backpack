@@ -58,7 +58,7 @@ public class OpenBackpackMessage implements IMessage {
 
             int configured = BackpackConfig.compartmentCount();
             Compartment first = backpack.visibleCompartmentAt(FIRST_COMPARTMENT, configured);
-            Tier tier = first == null ? Tier.COMMON : first.tier();
+            Tier tier = first == null ? Tier.lowest() : first.tier();
             int visible = backpack.visibleCompartments(configured).size();
 
             // Forge delivers a GUI id and three ints to both sides. Here they are the shape of the

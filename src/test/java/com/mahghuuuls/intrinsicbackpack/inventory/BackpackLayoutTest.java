@@ -78,6 +78,10 @@ class BackpackLayoutTest {
     @Test
     void compartmentSlotsNeverOverlapThePlayerInventory() {
         for (Tier tier : Tier.values()) {
+            if (tier.slotCount() == 0) {
+                // A locked compartment has no slots to overlap anything with.
+                continue;
+            }
             int lastSlot = tier.slotCount() - 1;
             int lastBottom = BackpackLayout.slotY(lastSlot) + BackpackLayout.SLOT_SIZE;
             assertTrue(BackpackLayout.playerInventoryTop(BackpackView.ITEMS, tier) >= lastBottom,
@@ -160,6 +164,18 @@ class BackpackLayoutTest {
                 "the slot runs into the player inventory");
         assertTrue(BackpackLayout.upgradeButtonY() + BackpackLayout.UPGRADE_BUTTON_HEIGHT
                 <= viewBottom, "the button runs into the player inventory");
+    }
+
+    @Test
+    void theUpgradeButtonIsSquareAndMatchesTheSlot() {
+        // It carries a symbol rather than a word, so it is not sized by the longest translation of
+        // "Upgrade" and it lines up with the slot beside it.
+        assertEquals(BackpackLayout.UPGRADE_BUTTON_WIDTH, BackpackLayout.UPGRADE_BUTTON_HEIGHT,
+                "the button is square");
+        assertEquals(BackpackLayout.SLOT_SIZE, BackpackLayout.UPGRADE_BUTTON_HEIGHT,
+                "the button is the height of the slot beside it");
+        assertEquals(BackpackLayout.upgradeSlotY() - 1, BackpackLayout.upgradeButtonY(),
+                "the button and the slot cell share a top edge");
     }
 
     @Test

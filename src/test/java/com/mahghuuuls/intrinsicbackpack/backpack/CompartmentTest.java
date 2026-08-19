@@ -13,7 +13,7 @@ class CompartmentTest {
     private final FakeCompartmentStorage storage = new FakeCompartmentStorage();
 
     private Compartment compartment() {
-        return new Compartment(storage);
+        return new Compartment(Tier.COMMON, storage);
     }
 
     private Compartment compartment(Tier tier) {
@@ -31,7 +31,7 @@ class CompartmentTest {
 
     @Test
     void storageIsSizedToTheTierOnCreation() {
-        assertEquals(26, new Compartment(new FakeCompartmentStorage()).storage().slotCount());
+        assertEquals(26, new Compartment(Tier.COMMON, new FakeCompartmentStorage()).storage().slotCount());
         assertEquals(91, new Compartment(Tier.EPIC, new FakeCompartmentStorage()).storage().slotCount());
     }
 

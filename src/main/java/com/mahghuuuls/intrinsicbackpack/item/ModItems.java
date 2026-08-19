@@ -16,7 +16,6 @@ import net.minecraftforge.fml.relauncher.Side;
 
 import java.util.ArrayList;
 import java.util.Locale;
-import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -31,8 +30,14 @@ import java.util.Map;
 @Mod.EventBusSubscriber(modid = Tags.MOD_ID)
 public final class ModItems {
 
-    /** Registry name of the shared crafting ingredient. */
-    public static final String UPGRADE_CORE_NAME = "compartment_upgrade_core";
+    /**
+     * Registry name of the item that opens a locked compartment.
+     *
+     * <p>It is the upgrade that grants Common, so it comes out of the same walk as the others; only
+     * its name is special, because "compartment upgrade common" describes it far worse than
+     * "backpack container" does.
+     */
+    public static final String CONTAINER_NAME = "backpack_container";
 
     public static final CreativeTabs TAB = new CreativeTabs(Tags.MOD_ID) {
         @Override
@@ -49,24 +54,12 @@ public final class ModItems {
     private static final Map<Tier, CompartmentUpgradeItem> UPGRADES = new EnumMap<Tier, CompartmentUpgradeItem>(Tier.class);
     private static final List<Item> ALL = new ArrayList<Item>();
 
-    private static UpgradeCoreItem baseUpgrade;
-
     private ModItems() {
     }
 
     /** The upgrade item that grants {@code tier}, or null when no item grants it. */
     public static CompartmentUpgradeItem upgradeFor(Tier tier) {
         return tier == null ? null : UPGRADES.get(tier);
-    }
-
-    /** The shared crafting ingredient, or null before registration has run. */
-    public static UpgradeCoreItem baseUpgrade() {
-        return baseUpgrade;
-    }
-
-    /** Every item this mod registers, in registration order. */
-    public static List<Item> all() {
-        return Collections.unmodifiableList(ALL);
     }
 
     /**
@@ -86,22 +79,39 @@ public final class ModItems {
         UPGRADES.clear();
         ALL.clear();
 
-        baseUpgrade = new UpgradeCoreItem();
-        prepare(baseUpgrade, UPGRADE_CORE_NAME);
-
-        // Every tier above the starting one gets an upgrade item. Walking the chain keeps the fact
-        // that Common is where a compartment starts inside Tier, where it belongs.
+        // Every tier above the bottom of the chain gets an item that grants it, including Common:
+        // opening a locked compartment is an upgrade like any other, and the Backpack Container is
+        // the item that does it. Walking the chain keeps that fact inside Tier, where it belongs.
         Tier tier = Tier.lowest();
         while (!tier.isMaximum()) {
             tier = tier.next();
             CompartmentUpgradeItem upgrade = new CompartmentUpgradeItem(tier);
-            prepare(upgrade, "compartment_upgrade_" + tier.name().toLowerCase(Locale.ROOT));
+            prepare(upgrade, registryNameFor(tier));
             UPGRADES.put(tier, upgrade);
         }
 
         for (Item item : ALL) {
             event.getRegistry().register(item);
         }
+    }
+
+    /**
+     * The registry name of the upgrade that grants this tier.
+     *
+     * <p>Public so the shipped recipes can be checked against it. A recipe naming an item that does
+     * not exist is not an error in Minecraft: it is dropped, and the only symptom is a recipe the
+     * player cannot find. That is worth a test rather than a careful read.
+     */
+    public static String registryNameFor(Tier tier) {
+        if (tier == null || tier == Tier.lowest()) {
+            // Nothing grants the bottom of the chain, so no item carries this name. Returning one
+            // anyway would invite a recipe or a lookup for an item that cannot exist.
+            throw new IllegalArgumentException("No item grants " + tier + "; it is where a compartment starts");
+        }
+        if (tier == Tier.lowest().next()) {
+            return CONTAINER_NAME;
+        }
+        return "compartment_upgrade_" + tier.name().toLowerCase(Locale.ROOT);
     }
 
     private static void prepare(Item item, String name) {

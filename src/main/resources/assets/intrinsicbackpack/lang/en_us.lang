@@ -3,11 +3,12 @@ key.intrinsicbackpack.open=Open Backpack
 
 itemGroup.intrinsicbackpack=Intrinsic Backpack
 
-item.intrinsicbackpack.compartment_upgrade_core.name=Compartment Upgrade Core
+item.intrinsicbackpack.backpack_container.name=Backpack Container
 item.intrinsicbackpack.compartment_upgrade_uncommon.name=Uncommon Compartment Upgrade
 item.intrinsicbackpack.compartment_upgrade_rare.name=Rare Compartment Upgrade
 item.intrinsicbackpack.compartment_upgrade_epic.name=Epic Compartment Upgrade
 
+intrinsicbackpack.tier.none=No Container
 intrinsicbackpack.tier.common=Common
 intrinsicbackpack.tier.uncommon=Uncommon
 intrinsicbackpack.tier.rare=Rare
