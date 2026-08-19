@@ -63,15 +63,68 @@ class DiagnosticsTest {
     }
 
     @Test
-    void aClaimCarriesTheOccupancyEitherSide() {
+    void aClaimCarriesWhatTheCompartmentHeldEitherSide() {
         // The one part of the line the router did not supply. Without it the record only repeats
         // the decision, and a decision that was never carried out reads exactly the same.
         Diagnostics.setEnabled(true);
 
-        String line = Diagnostics.recordClaim("Steve", COBBLESTONE, 12, 0, 3, 4);
+        String line = Diagnostics.recordClaim("Steve", COBBLESTONE, 12, 0, 3, 15);
 
-        assertTrue(line.contains("3") && line.contains("4"),
-                "the record must show the storage changed: " + line);
+        assertTrue(line.contains("3 -> 15"),
+                "the two counts must be readable as before and after, in that order: " + line);
+    }
+
+    @Test
+    void aClaimNobodyCountedSaysNothingAboutOccupancy() {
+        // Counting means walking every slot of a compartment, so it is skipped unless a report is
+        // going to use it. The line must then not pretend to numbers nobody took.
+        Diagnostics.setEnabled(true);
+
+        String line = Diagnostics.recordClaim("Steve", COBBLESTONE, 12, 0, -1, -1);
+
+        assertFalse(line.contains("-1"), line);
+        assertTrue(line.contains("Steve") && line.contains("compartment 1"), line);
+    }
+
+    @Test
+    void aStandingConditionIsReportedOncePerPlayerRatherThanPerItem() {
+        // Autopick being off everywhere is the same answer for every item the player picks up. A
+        // line per pickup would bury everything else in the log, which is what this whole class is
+        // written to avoid.
+        Diagnostics.setEnabled(true);
+
+        assertNotNull(Diagnostics.recordRejection("Steve", COBBLESTONE, 1,
+                RouteDecision.Rejection.AUTOPICK_DISABLED));
+        assertNull(Diagnostics.recordRejection("Steve", COBBLESTONE, 1,
+                RouteDecision.Rejection.AUTOPICK_DISABLED), "the second pickup must be silent");
+        assertNotNull(Diagnostics.recordRejection("Alex", COBBLESTONE, 1,
+                RouteDecision.Rejection.AUTOPICK_DISABLED), "another player is another answer");
+    }
+
+    @Test
+    void switchingDiagnosticsOnAgainAsksToBeToldAgain() {
+        Diagnostics.setEnabled(true);
+        Diagnostics.recordRejection("Steve", COBBLESTONE, 1,
+                RouteDecision.Rejection.AUTOPICK_DISABLED);
+
+        Diagnostics.setEnabled(false);
+        Diagnostics.setEnabled(true);
+
+        assertNotNull(Diagnostics.recordRejection("Steve", COBBLESTONE, 1,
+                RouteDecision.Rejection.AUTOPICK_DISABLED),
+                "somebody switching diagnostics on is asking to be told the state again");
+    }
+
+    @Test
+    void aFullCompartmentIsReportedEveryTimeItHappens() {
+        // Unlike the standing condition above, this one is about a particular item at a particular
+        // moment, and a player working out which compartment keeps filling needs each occurrence.
+        Diagnostics.setEnabled(true);
+
+        assertNotNull(Diagnostics.recordRejection("Steve", COBBLESTONE, 1,
+                RouteDecision.Rejection.CLAIMING_COMPARTMENT_FULL));
+        assertNotNull(Diagnostics.recordRejection("Steve", COBBLESTONE, 1,
+                RouteDecision.Rejection.CLAIMING_COMPARTMENT_FULL));
     }
 
     @Test

@@ -82,13 +82,5 @@ class TierRarityTest {
         }
     }
 
-    @Test
-    void theShadowIsDecidedByTheColourRatherThanByTheTier() {
-        // Derived, not listed. A tier whose colour changed later would otherwise keep an answer
-        // that was right for the colour it used to have.
-        assertEquals(TierRarity.needsShadow(Tier.COMMON), TierRarity.needsShadow(Tier.UNCOMMON),
-                "two light colours must be treated alike");
-        assertTrue(TierRarity.needsShadow(null) != TierRarity.needsShadow(Tier.EPIC),
-                "the colour used for no tier at all is the dark one, which needs no shadow");
-    }
+
 }

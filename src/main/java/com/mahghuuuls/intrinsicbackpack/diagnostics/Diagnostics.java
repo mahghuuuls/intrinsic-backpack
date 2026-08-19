@@ -6,6 +6,9 @@ import com.mahghuuuls.intrinsicbackpack.backpack.ItemIdentity;
 
 import javax.annotation.Nullable;
 
+import java.util.Set;
+import java.util.concurrent.ConcurrentSkipListSet;
+
 /**
  * What the log says about autopick, when anyone has asked it to say anything.
  *
@@ -31,10 +34,21 @@ public final class Diagnostics {
      */
     private static volatile boolean enabled;
 
+    /**
+     * States already reported, so a standing condition is described once instead of once per item.
+     *
+     * <p>Cleared whenever diagnostics are switched, because somebody switching them on is asking to
+     * be told again.
+     */
+    private static final Set<String> reportedStates = new ConcurrentSkipListSet<String>();
+
     private Diagnostics() {
     }
 
     public static void setEnabled(boolean diagnosticMode) {
+        if (diagnosticMode != enabled) {
+            reportedStates.clear();
+        }
         enabled = diagnosticMode;
     }
 
@@ -67,15 +81,29 @@ public final class Diagnostics {
      */
     @Nullable
     public static String recordClaim(String playerName, ItemIdentity identity, int count,
-                                     int compartmentIndex, int slotsUsedBefore, int slotsUsedAfter) {
+                                     int compartmentIndex, int heldBefore, int heldAfter) {
         if (!enabled) {
             return null;
         }
         String line = "Autopick: " + playerName + " picked up " + count + " " + identity
                 + " into compartment " + (compartmentIndex + 1)
-                + " (slots used " + slotsUsedBefore + " -> " + slotsUsedAfter + ")";
+                + held(heldBefore, heldAfter);
         IntrinsicBackpackMod.LOGGER.info(line);
         return line;
+    }
+
+    /**
+     * How much of the item the compartment held either side, when anybody counted.
+     *
+     * <p>Counted across the compartment rather than in slots. A deposit that merges into a stack
+     * already there changes no slot's occupancy at all, so a slot count would read the same before
+     * and after for a claim that did happen, which is exactly the case this is here to distinguish.
+     */
+    private static String held(int heldBefore, int heldAfter) {
+        if (heldBefore < 0 || heldAfter < 0) {
+            return "";
+        }
+        return " (now holding " + heldBefore + " -> " + heldAfter + ")";
     }
 
     /**
@@ -87,6 +115,14 @@ public final class Diagnostics {
     public static String recordRejection(String playerName, ItemIdentity identity, int count,
                                          @Nullable RouteDecision.Rejection reason) {
         if (!enabled || !worthRecording(reason)) {
+            return null;
+        }
+        if (reason == RouteDecision.Rejection.AUTOPICK_DISABLED
+                && !reportedStates.add(playerName + "/" + reason)) {
+            // A standing condition rather than an event: it is the same answer for every item this
+            // player picks up until they switch a compartment on, and one line says it. Reporting
+            // it per pickup would bury everything else in the log, which is the thing this whole
+            // class is written to avoid.
             return null;
         }
         String line = "Autopick: " + playerName + " picked up " + count + " " + identity

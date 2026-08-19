@@ -24,7 +24,9 @@ public final class Backpacks {
     /**
      * The player's backpack, with the currently configured compartments present.
      *
-     * @return the backpack, or null when the capability is absent, which happens for a fake player
+     * @return the backpack, or null when the capability is absent. It is attached to every player
+     *         entity, a fake player included, so this is null only where the capability system
+     *         itself has nothing for the entity
      *         or any entity this mod did not attach to
      */
     @Nullable

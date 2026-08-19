@@ -46,6 +46,31 @@ public final class CompartmentDeposit {
         return moved;
     }
 
+    /**
+     * How much of this item the storage is holding.
+     *
+     * <p>Counted across every slot, because a compartment holds an item type in as many stacks as
+     * it needs to. This is what a report of a deposit can be checked against: a count that rose by
+     * exactly what was said to have moved is evidence the move happened, where a slot count would
+     * not change at all when the items merged into a stack already there.
+     *
+     * <p>It walks the whole compartment, so callers ask for it only when something is going to read
+     * the answer.
+     */
+    public static int countOf(@Nullable IItemHandler storage, @Nullable ItemStack like) {
+        if (storage == null || like == null || like.isEmpty()) {
+            return 0;
+        }
+        int held = 0;
+        for (int slot = 0; slot < storage.getSlots(); slot++) {
+            ItemStack stored = storage.getStackInSlot(slot);
+            if (!stored.isEmpty() && stored.getItem() == like.getItem()) {
+                held += stored.getCount();
+            }
+        }
+        return held;
+    }
+
     private static int accepted(@Nullable IItemHandler storage, @Nullable ItemStack stack,
                                 boolean simulate) {
         if (storage == null || stack == null || stack.isEmpty() || storage.getSlots() == 0) {
