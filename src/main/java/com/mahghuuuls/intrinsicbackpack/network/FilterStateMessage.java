@@ -97,11 +97,13 @@ public class FilterStateMessage implements IMessage {
         windowId = buf.readInt();
         autopickEnabled = buf.readBoolean();
         modeOrdinal = buf.readInt();
-        // Bounded by what a filter can actually hold, so a malformed count cannot make the client
-        // sit reading strings out of an empty buffer.
+        // Bounded twice: by what a filter can actually hold, and by what the buffer still contains.
+        // A count is four bytes and the marks it promises may not be there, and reading past the
+        // end throws on the network thread, where the failure is a disconnection rather than a
+        // missing cell.
         int count = Math.max(0, Math.min(buf.readInt(), CompartmentFilter.MAX_MARKS));
         marks = new ArrayList<String>(count);
-        for (int index = 0; index < count; index++) {
+        for (int index = 0; index < count && buf.isReadable(); index++) {
             marks.add(ByteBufUtils.readUTF8String(buf));
         }
     }

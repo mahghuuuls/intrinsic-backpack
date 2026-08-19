@@ -640,9 +640,6 @@ public class GuiBackpack extends GuiContainer {
         return height;
     }
 
-    /**
-     * Fills an area with the panel's plain interior, in slices the flat strip can actually supply.
-     */
     /** Plain panel across the whole width, edges included, for a view with no slot rows. */
     private void drawPanelInterior(int y, int height) {
         drawTexturedModalRect(guiLeft, y, 0, ChestTexture.FLAT_Y, ChestTexture.EDGE, height);
@@ -862,11 +859,19 @@ public class GuiBackpack extends GuiContainer {
         // The name in the dark grey vanilla writes a container's title in, and the state in green or
         // red after it. Two draws rather than one string with a formatting code, because the codes
         // are the colours meant for a tooltip's black background and neither is readable here.
-        int nameWidth = fontRenderer.getStringWidth(name + " ");
-        int stateRoom = Math.max(0, BackpackLayout.controlLabelWidth() - nameWidth);
-        fontRenderer.drawString(trimToWidth(name), labelX, labelY, 0x404040);
-        fontRenderer.drawString(fontRenderer.trimStringToWidth(autopickLabel(on), stateRoom),
-                labelX + nameWidth, labelY, on ? LABEL_ON : LABEL_OFF);
+        // Both measured from what is actually drawn. Measuring the name before trimming it, in a
+        // language where the name alone fills the row, leaves no room for the state and the word
+        // that carries the colour disappears entirely. The state is the half worth keeping, so the
+        // name gives way to it rather than the other way round.
+        String shownState = autopickLabel(on);
+        int stateWidth = fontRenderer.getStringWidth(shownState + " ");
+        String shownName = fontRenderer.trimStringToWidth(name,
+                Math.max(0, BackpackLayout.controlLabelWidth() - stateWidth));
+
+        fontRenderer.drawString(shownName, labelX, labelY, 0x404040);
+        fontRenderer.drawString(shownState,
+                labelX + fontRenderer.getStringWidth(shownName + " "), labelY,
+                on ? LABEL_ON : LABEL_OFF);
 
         fontRenderer.drawString(trimToWidth(modeLabel(backpackContainer.filterMode())),
                 BackpackLayout.controlLabelX(filterGroupLeft), labelY, 0x404040);
@@ -1038,12 +1043,6 @@ public class GuiBackpack extends GuiContainer {
                 + hovered.name().toLowerCase(Locale.ROOT)), mouseX, mouseY);
     }
 
-    /**
-     * Names the upgrade this compartment needs next, or says there is none.
-     *
-     * <p>What a tier requires is asked of {@link Tier} rather than restated here, so the panel and
-     * the server cannot come to describe different upgrades.
-     */
     /**
      * The upgrade this compartment needs next, or nothing when it is at the top of the chain.
      *

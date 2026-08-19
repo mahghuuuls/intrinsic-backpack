@@ -235,20 +235,23 @@ class BackpackNbtRoundTripTest {
     }
 
     @Test
-    void aBackpackSavedBeforeAutopickMovedAndHavingItOffStaysOff() {
-        NBTTagCompound legacy = BackpackCapability.write(populated());
-        legacy.setBoolean("autopick", false);
-        NBTTagList entries = legacy.getTagList("compartments", 10);
-        for (int index = 0; index < entries.tagCount(); index++) {
-            entries.getCompoundTagAt(index).removeTag("autopick");
-        }
+    void aCompartmentWithItsOwnAnswerIgnoresTheOldBackpackWideOne() {
+        // The precedence the migration rests on, and the half that a test of the absent-tag case
+        // cannot reach: NBT reads a missing boolean as false, so a save where every compartment
+        // says false is indistinguishable from one where none of them says anything. Here they do
+        // say something, and the old value must not overrule it. An implementation that preferred
+        // the backpack-wide value, or that fell back whenever a compartment said false, would
+        // switch on a compartment the player had deliberately switched off.
+        NBTTagCompound saved = BackpackCapability.write(populated());
+        saved.setBoolean("autopick", true);
 
-        BackpackData loaded = BackpackCapability.read(legacy, "TestPlayer");
+        BackpackData loaded = BackpackCapability.read(saved, "TestPlayer");
 
-        for (Compartment compartment : loaded.visibleCompartments(5)) {
-            assertFalse(compartment.isAutopickEnabled(),
-                    "nothing may start collecting that was not collecting before");
-        }
+        List<Compartment> compartments = loaded.visibleCompartments(5);
+        assertFalse(compartments.get(1).isAutopickEnabled(),
+                "a compartment that said no must keep saying no");
+        assertTrue(compartments.get(0).isAutopickEnabled(),
+                "and one that said yes must keep saying yes");
     }
 
     @Test

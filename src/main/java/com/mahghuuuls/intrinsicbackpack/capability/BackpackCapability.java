@@ -3,6 +3,7 @@ package com.mahghuuuls.intrinsicbackpack.capability;
 import com.mahghuuuls.intrinsicbackpack.IntrinsicBackpackMod;
 import com.mahghuuuls.intrinsicbackpack.backpack.BackpackData;
 import com.mahghuuuls.intrinsicbackpack.backpack.Compartment;
+import com.mahghuuuls.intrinsicbackpack.backpack.CompartmentFilter;
 import com.mahghuuuls.intrinsicbackpack.backpack.CompartmentStorage;
 import com.mahghuuuls.intrinsicbackpack.backpack.FilterMode;
 import com.mahghuuuls.intrinsicbackpack.backpack.ItemIdentity;
@@ -179,7 +180,17 @@ public final class BackpackCapability {
         for (int slot = 0; slot < marked.tagCount(); slot++) {
             String name = marked.getStringTagAt(slot);
             try {
-                compartment.filter().mark(ItemIdentity.of(name));
+                if (!compartment.filter().mark(ItemIdentity.of(name))
+                        && !compartment.filter().isMarked(ItemIdentity.of(name))) {
+                    // The filter is full, so this mark has nowhere to go and the next save will
+                    // drop it for good. Only reachable from a file holding more marks than this
+                    // version allows, which is to say a hand-edited one or a downgrade; the point
+                    // of the line is that nothing in this class loses a mark without saying so.
+                    IntrinsicBackpackMod.LOGGER.error(
+                            "Compartment {} of {} holds more than {} filter marks. \"{}\" and any "
+                                    + "after it were dropped.",
+                            index, ownerName, CompartmentFilter.MAX_MARKS, name);
+                }
             } catch (RuntimeException unreadable) {
                 IntrinsicBackpackMod.LOGGER.error(
                         "Compartment {} of {} had an unreadable filter mark \"{}\", which was "

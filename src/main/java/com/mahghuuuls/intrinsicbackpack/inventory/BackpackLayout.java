@@ -79,11 +79,9 @@ public final class BackpackLayout {
      * The upgrade view: the slot and its button, side by side and centred in the panel.
      *
      * <p>There are two things on this view and nothing else, so they sit in the middle of it rather
-     * than tucked into the corner the slot grid starts from.
-     */
-    /**
-     * Square, and the size of the slot beside it. It carries a symbol rather than a word, so it does
-     * not have to be as wide as the longest translation of "Upgrade".
+     * than tucked into the corner the slot grid starts from. The button is square and the size of
+     * the slot beside it: it carries a symbol rather than a word, so it does not have to be as wide
+     * as the longest translation of "Upgrade".
      */
     public static final int UPGRADE_BUTTON_WIDTH = SLOT_SIZE;
     public static final int UPGRADE_BUTTON_HEIGHT = SLOT_SIZE;

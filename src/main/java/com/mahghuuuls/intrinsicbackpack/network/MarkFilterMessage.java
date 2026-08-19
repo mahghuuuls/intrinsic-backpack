@@ -62,10 +62,19 @@ public class MarkFilterMessage implements IMessage {
                             "intrinsicbackpack.filter.full", CompartmentFilter.MAX_MARKS), true);
                     return;
                 }
-                if (result != MarkResult.NOTHING_HELD && result != MarkResult.ALREADY_MARKED) {
+                if (result == MarkResult.UNIDENTIFIABLE) {
+                    // Worth a line: the player is holding something the registry cannot name, which
+                    // no ordinary item does.
                     IntrinsicBackpackMod.LOGGER.info("Refused a filter mark for {}: {}",
                             player.getName(), result);
+                    return;
                 }
+                // The rest are refusals a client can produce at will, without the screen even being
+                // open, so they are logged where a server owner can turn them on rather than into
+                // everyone's log. A modified client sending this at packet rate would otherwise
+                // write a line per packet for as long as it liked.
+                IntrinsicBackpackMod.LOGGER.debug("Refused a filter mark for {}: {}",
+                        player.getName(), result);
             });
             return null;
         }

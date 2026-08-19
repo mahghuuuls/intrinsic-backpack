@@ -17,6 +17,7 @@ import com.mahghuuuls.intrinsicbackpack.upgrade.UpgradeResult;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.ClickType;
 import net.minecraft.inventory.Container;
 import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
@@ -293,9 +294,13 @@ public class BackpackContainer extends Container {
      */
     @Nullable
     private Compartment compartmentForFilterRequest(int expectedIndex) {
-        if (backpack == null || view != BackpackView.AUTOPICK || expectedIndex != activeIndex) {
+        if (backpack == null
+                || !FilterRequest.addressesTheOpenCompartment(view, activeIndex, expectedIndex)) {
             return null;
         }
+        // Bounded again by what the player may see. The rule above says the request names the
+        // compartment on display; this says the compartment on display is one that exists and is
+        // not hidden by a lowered count.
         return activeCompartment();
     }
 
@@ -498,6 +503,28 @@ public class BackpackContainer extends Container {
             addSlotToContainer(new Slot(inventory, column,
                     BackpackLayout.PLAYER_GRID_LEFT + column * BackpackLayout.SLOT_SIZE, hotbarTop));
         }
+    }
+
+    /**
+     * Ignores a click naming a slot this container no longer has.
+     *
+     * <p>Switching view or compartment rebuilds the slot list while the window stays open, and the
+     * client goes on drawing the old one until the server's reply arrives. A click made in that
+     * window names a slot by an index that has since stopped existing: leaving an Epic compartment
+     * for the filter view takes the count from 127 to 36, and anything the player clicks in the
+     * grid still on their screen arrives as an index past the end.
+     *
+     * <p>Vanilla does not defend against this. {@code Container.slotClick} guards only against a
+     * negative index and then reads the list directly, so the click throws out of the network
+     * handler rather than being dropped. Refusing it here costs the player nothing: the slot they
+     * clicked is not on their screen any more either.
+     */
+    @Override
+    public ItemStack slotClick(int slotId, int dragType, ClickType clickType, EntityPlayer playerIn) {
+        if (slotId >= inventorySlots.size()) {
+            return ItemStack.EMPTY;
+        }
+        return super.slotClick(slotId, dragType, clickType, playerIn);
     }
 
     @Override
