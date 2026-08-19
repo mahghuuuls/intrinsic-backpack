@@ -15,14 +15,18 @@ import com.mahghuuuls.intrinsicbackpack.diagnostics.Diagnostics;
  */
 public final class ConfigSnapshot {
 
-    private static volatile ConfigSnapshot current = new ConfigSnapshot(3, false);
+    private static volatile ConfigSnapshot current =
+            new ConfigSnapshot(3, false, BlockedItemMatcher.NOTHING_BLOCKED);
 
     private final int compartmentCount;
     private final boolean diagnosticMode;
+    private final BlockedItemMatcher blockedItems;
 
-    private ConfigSnapshot(int compartmentCount, boolean diagnosticMode) {
+    private ConfigSnapshot(int compartmentCount, boolean diagnosticMode,
+                           BlockedItemMatcher blockedItems) {
         this.compartmentCount = compartmentCount;
         this.diagnosticMode = diagnosticMode;
+        this.blockedItems = blockedItems;
     }
 
     /** The values as they stood when the configuration was last read. */
@@ -37,7 +41,10 @@ public final class ConfigSnapshot {
      * whole point of this class.
      */
     public static void refresh() {
-        current = new ConfigSnapshot(BackpackConfig.compartmentCount(), BackpackConfig.diagnosticMode());
+        // The blocked list is read from text here and never again. Every path that consults it,
+        // including the one that runs for every item every player picks up, asks the compiled form.
+        current = new ConfigSnapshot(BackpackConfig.compartmentCount(), BackpackConfig.diagnosticMode(),
+                BlockedItemMatcher.compile(BackpackConfig.blockedItems()));
         // Told rather than asked, so nothing on the pickup path has to reach into configuration to
         // find out whether it should be writing anything.
         Diagnostics.setEnabled(current.diagnosticMode);
@@ -49,5 +56,10 @@ public final class ConfigSnapshot {
 
     public boolean diagnosticMode() {
         return diagnosticMode;
+    }
+
+    /** The compiled blocked list. Never null, and empty when the server has configured nothing. */
+    public BlockedItemMatcher blockedItems() {
+        return blockedItems;
     }
 }

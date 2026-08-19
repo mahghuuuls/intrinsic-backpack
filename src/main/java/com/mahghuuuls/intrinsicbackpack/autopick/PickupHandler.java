@@ -91,9 +91,7 @@ public final class PickupHandler {
         ConfigSnapshot settings = ConfigSnapshot.current();
 
         PickupCascade.Outcome outcome = PickupCascade.deposit(backpack, settings.compartmentCount(),
-                // Blocked items are a separate, stricter mechanism that does not exist yet. The
-                // router reserves the step; nothing reaches it until something supplies a list.
-                identity, false, stack,
+                identity, settings.blockedItems().isBlocked(identity), stack,
                 // The occupancy either side of a deposit exists only for the report, and counting it
                 // means walking every slot of the compartment. Nobody pays for it while nobody is
                 // reading it.

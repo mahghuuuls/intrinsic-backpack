@@ -68,6 +68,19 @@ public final class BackpackConfig {
     @Config.RequiresWorldRestart
     public static String[] startingTiers = {"none", "none", "none"};
 
+    @Config.Name("blocked_items")
+    @Config.Comment({
+            "Item types no compartment may hold, one per line.",
+            "Write an exact registry name, such as minecraft:bedrock, or a whole mod with a",
+            "wildcard, such as examplemod:*.",
+            "A blocked item is refused by every way of putting one into a compartment, including",
+            "autopick. It is never taken out of a compartment that already holds it: an item stored",
+            "before you blocked its type stays there and can be removed, but not put back.",
+            "An entry this mod cannot read, or that names no item that exists, is reported in the",
+            "log once at startup and ignored. The rest of the list still applies."
+    })
+    public static String[] blockedItems = {};
+
     @Config.Name("diagnostic_mode")
     @Config.Comment({
             "Record in the log why each picked-up item went where it did.",
@@ -113,6 +126,11 @@ public final class BackpackConfig {
 
     public static boolean diagnosticMode() {
         return diagnosticMode;
+    }
+
+    /** The configured list as written. {@link ConfigSnapshot} holds the compiled form. */
+    public static String[] blockedItems() {
+        return blockedItems == null ? new String[0] : blockedItems;
     }
 
     /**

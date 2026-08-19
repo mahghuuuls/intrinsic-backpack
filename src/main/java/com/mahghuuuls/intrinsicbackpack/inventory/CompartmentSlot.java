@@ -1,23 +1,53 @@
 package com.mahghuuuls.intrinsicbackpack.inventory;
 
+import com.mahghuuuls.intrinsicbackpack.backpack.ItemIdentity;
+import com.mahghuuuls.intrinsicbackpack.config.ConfigSnapshot;
+import com.mahghuuuls.intrinsicbackpack.item.ItemIdentities;
+import net.minecraft.item.ItemStack;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.SlotItemHandler;
 
 /**
- * One slot of a compartment.
- *
- * <p>A distinct type rather than a bare {@link SlotItemHandler} because blocked-item enforcement
- * lands here in a later change, and having the type already in place keeps that change to one file.
+ * One slot of a compartment, and where a blocked item is refused.
  *
  * <p>That enforcement has to live <em>here</em>, in the slot, and has to read something the client
- * also knows. The two sides hold different handlers now: the server's slot is backed by the real
+ * also knows. The two sides hold different handlers: the server's slot is backed by the real
  * storage and the client's by a display handler the server fills. A rule placed in the handler
  * instead would be applied on one side only, so every blocked-item click would disagree with the
  * server's answer and trigger a full resync, which the player sees as items flickering back.
+ *
+ * <p>Both sides read the same compiled list from their own configuration, which agree on a
+ * single-player world and on any server whose pack the player is running. Where they disagree the
+ * server's answer is the one that stands, as it does for everything else: the client may show the
+ * item entering the slot for a moment before the server puts it back.
  */
 public class CompartmentSlot extends SlotItemHandler {
 
     public CompartmentSlot(IItemHandler handler, int index, int x, int y) {
         super(handler, index, x, y);
+    }
+
+    /**
+     * Refuses a blocked type, and refuses nothing else.
+     *
+     * <p>This is the question every interactive path asks: a click, a drag, a hotbar swap. It is
+     * asked about what is being put in, never about what is already there, which is what keeps a
+     * newly blocked type from disturbing an item a player stored before the rule existed. That item
+     * stays, and can be taken out; it simply cannot go back.
+     */
+    @Override
+    public boolean isItemValid(ItemStack stack) {
+        return !isBlocked(stack) && super.isItemValid(stack);
+    }
+
+    /**
+     * Whether the server forbids storing this stack.
+     *
+     * <p>Static and shared, so the slot, the shift-click path and the pickup path cannot come to
+     * different answers about the same item.
+     */
+    static boolean isBlocked(ItemStack stack) {
+        ItemIdentity identity = ItemIdentities.of(stack);
+        return identity != null && ConfigSnapshot.current().blockedItems().isBlocked(identity);
     }
 }

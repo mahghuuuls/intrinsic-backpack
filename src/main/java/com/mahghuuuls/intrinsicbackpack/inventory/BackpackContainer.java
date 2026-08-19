@@ -633,6 +633,12 @@ public class BackpackContainer extends Container {
         boolean moved;
         if (index < backpackSlots) {
             moved = mergeItemStack(inSlot, backpackSlots, inventorySlots.size(), true);
+        } else if (view == BackpackView.ITEMS && CompartmentSlot.isBlocked(inSlot)) {
+            // Asked here as well as in the slot, because merging into a stack that is already in a
+            // compartment never asks the slot. Vanilla's merge checks a slot only before it uses an
+            // empty one, so a compartment already holding a type that was blocked afterwards would
+            // otherwise accept more of it by shift-click.
+            moved = false;
         } else if (view == BackpackView.UPGRADE && ModItems.grantedTierOf(inSlot) == null) {
             // Only an upgrade has anywhere to go from here, and the panel slot would refuse the
             // rest anyway. Trying and failing would look like the screen had swallowed the click.

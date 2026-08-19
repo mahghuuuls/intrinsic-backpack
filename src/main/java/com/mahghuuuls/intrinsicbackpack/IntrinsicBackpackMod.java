@@ -4,6 +4,7 @@ import com.mahghuuuls.intrinsicbackpack.capability.BackpackCapability;
 import com.mahghuuuls.intrinsicbackpack.command.BackpackCommand;
 import com.mahghuuuls.intrinsicbackpack.config.BackpackConfig;
 import com.mahghuuuls.intrinsicbackpack.config.ConfigSnapshot;
+import com.mahghuuuls.intrinsicbackpack.item.BlockedItemAudit;
 import com.mahghuuuls.intrinsicbackpack.network.BackpackGuiHandler;
 import com.mahghuuuls.intrinsicbackpack.network.PacketHandler;
 import net.minecraftforge.fml.common.Mod;
@@ -53,6 +54,13 @@ public class IntrinsicBackpackMod {
     public void init(FMLInitializationEvent event) {
         NetworkRegistry.INSTANCE.registerGuiHandler(this, new BackpackGuiHandler());
         proxy.registerSidedHandlers();
+
+        // Reported here rather than in preInit, because it asks the item registry what exists and
+        // every mod has registered by now. Nothing is changed by the answer: an entry named here is
+        // already being ignored, and this is what tells the server owner so.
+        for (String problem : BlockedItemAudit.problems(ConfigSnapshot.current().blockedItems())) {
+            LOGGER.warn(problem);
+        }
     }
 
     @Mod.EventHandler
