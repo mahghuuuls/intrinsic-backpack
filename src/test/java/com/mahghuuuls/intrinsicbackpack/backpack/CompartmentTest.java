@@ -25,14 +25,14 @@ class CompartmentTest {
         Compartment compartment = compartment();
 
         assertEquals(Tier.COMMON, compartment.tier());
-        assertEquals(18, compartment.slotCount());
+        assertEquals(26, compartment.slotCount());
         assertEquals(FilterMode.WHITELIST, compartment.filter().mode());
     }
 
     @Test
     void storageIsSizedToTheTierOnCreation() {
-        assertEquals(18, new Compartment(new FakeCompartmentStorage()).storage().slotCount());
-        assertEquals(99, new Compartment(Tier.EPIC, new FakeCompartmentStorage()).storage().slotCount());
+        assertEquals(26, new Compartment(new FakeCompartmentStorage()).storage().slotCount());
+        assertEquals(91, new Compartment(Tier.EPIC, new FakeCompartmentStorage()).storage().slotCount());
     }
 
     @Test
@@ -40,15 +40,15 @@ class CompartmentTest {
         Compartment compartment = compartment();
         storage.put(0, "diamond");
         storage.put(9, "cobblestone");
-        storage.put(17, "torch");
+        storage.put(25, "torch");
 
         compartment.raiseTier();
 
         assertEquals(Tier.UNCOMMON, compartment.tier());
-        assertEquals(33, compartment.storage().slotCount(), "storage must match the new tier");
+        assertEquals(52, compartment.storage().slotCount(), "storage must match the new tier");
         assertEquals("diamond", storage.at(0));
         assertEquals("cobblestone", storage.at(9));
-        assertEquals("torch", storage.at(17));
+        assertEquals("torch", storage.at(25));
         assertEquals(3, storage.usedSlots(), "nothing may be lost during growth");
     }
 
@@ -64,8 +64,8 @@ class CompartmentTest {
         compartment.raiseTier();
 
         assertEquals(Tier.EPIC, compartment.tier());
-        assertEquals(99, compartment.storage().slotCount());
-        assertEquals(18, storage.usedSlots());
+        assertEquals(91, compartment.storage().slotCount());
+        assertEquals(26, storage.usedSlots());
         for (int slot = 0; slot < Tier.COMMON.slotCount(); slot++) {
             assertEquals("item" + slot, storage.at(slot), "slot " + slot + " must survive every upgrade");
         }
@@ -87,13 +87,13 @@ class CompartmentTest {
         Compartment compartment = compartment();
 
         compartment.raiseTier();
-        assertEquals(33, compartment.slotCount());
+        assertEquals(52, compartment.slotCount());
 
         compartment.raiseTier();
-        assertEquals(66, compartment.slotCount());
+        assertEquals(78, compartment.slotCount());
 
         compartment.raiseTier();
-        assertEquals(99, compartment.slotCount());
+        assertEquals(91, compartment.slotCount());
     }
 
     @Test
@@ -111,7 +111,7 @@ class CompartmentTest {
 
         compartment.resizeToTier();
 
-        assertEquals(18, compartment.storage().slotCount());
+        assertEquals(26, compartment.storage().slotCount());
         assertEquals("diamond", storage.at(0));
     }
 
@@ -148,7 +148,7 @@ class CompartmentTest {
             assertFalse(epic.accepts(upgrade));
         }
         assertThrows(IllegalStateException.class, epic::raiseTier);
-        assertEquals(99, epic.storage().slotCount(), "a refused upgrade must not change storage");
+        assertEquals(91, epic.storage().slotCount(), "a refused upgrade must not change storage");
     }
 
     @Test

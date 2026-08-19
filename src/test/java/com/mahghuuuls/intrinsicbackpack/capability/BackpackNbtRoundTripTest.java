@@ -43,7 +43,7 @@ class BackpackNbtRoundTripTest {
         compartments.get(4).raiseTier();
         compartments.get(4).raiseTier();
         storageOf(compartments.get(0)).setStackInSlot(0, new ItemStack(Items.DIAMOND, 7));
-        storageOf(compartments.get(4)).setStackInSlot(98, new ItemStack(Items.GOLD_INGOT, 3));
+        storageOf(compartments.get(4)).setStackInSlot(90, new ItemStack(Items.GOLD_INGOT, 3));
         return backpack;
     }
 
@@ -58,7 +58,7 @@ class BackpackNbtRoundTripTest {
         assertEquals(Tier.UNCOMMON, compartments.get(0).tier());
         assertEquals(Tier.EPIC, compartments.get(4).tier());
         assertEquals(7, storageOf(compartments.get(0)).getStackInSlot(0).getCount());
-        assertEquals(Items.GOLD_INGOT, storageOf(compartments.get(4)).getStackInSlot(98).getItem());
+        assertEquals(Items.GOLD_INGOT, storageOf(compartments.get(4)).getStackInSlot(90).getItem());
     }
 
     @Test
@@ -98,7 +98,7 @@ class BackpackNbtRoundTripTest {
         assertEquals(Tier.COMMON, loaded.visibleCompartments(5).get(0).tier());
         assertEquals(7, storageOf(loaded.visibleCompartments(5).get(0)).getStackInSlot(0).getCount(),
                 "an unreadable tier must not cost the player that compartment's contents");
-        assertEquals(33, storageOf(loaded.visibleCompartments(5).get(0)).slotCount(),
+        assertEquals(52, storageOf(loaded.visibleCompartments(5).get(0)).slotCount(),
                 "the stored slots survive even though the tier that justified them did not");
     }
 
@@ -114,7 +114,7 @@ class BackpackNbtRoundTripTest {
                 "compartments must not be lost across repeated saves");
         assertEquals(Tier.EPIC, current.allCompartmentsForPersistence().get(4).tier());
         assertEquals(3, storageOf(current.allCompartmentsForPersistence().get(4))
-                .getStackInSlot(98).getCount(), "contents must survive repeated round trips");
+                .getStackInSlot(90).getCount(), "contents must survive repeated round trips");
     }
 
     @Test
@@ -128,7 +128,7 @@ class BackpackNbtRoundTripTest {
         assertEquals(5, loaded.storedCompartmentCount(), "the other compartments must survive");
         assertEquals(Tier.EPIC, loaded.allCompartmentsForPersistence().get(4).tier());
         assertEquals(3, storageOf(loaded.allCompartmentsForPersistence().get(4))
-                .getStackInSlot(98).getCount(), "an unrelated compartment keeps its items");
+                .getStackInSlot(90).getCount(), "an unrelated compartment keeps its items");
     }
 
     @Test

@@ -31,8 +31,8 @@ class BackpackDataTest {
 
         for (Compartment compartment : backpack.ensureCompartments(3)) {
             assertEquals(Tier.COMMON, compartment.tier());
-            assertEquals(18, compartment.slotCount());
-            assertEquals(18, compartment.storage().slotCount());
+            assertEquals(26, compartment.slotCount());
+            assertEquals(26, compartment.storage().slotCount());
         }
     }
 

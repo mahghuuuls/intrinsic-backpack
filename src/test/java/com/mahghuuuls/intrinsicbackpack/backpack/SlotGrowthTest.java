@@ -38,7 +38,7 @@ class SlotGrowthTest {
     void growingDoesNotDropContentsAtTheBoundary() {
         List<String> before = Arrays.asList("a", "b", "c", "d");
 
-        List<String> after = SlotGrowth.grow(before, 99, EMPTY);
+        List<String> after = SlotGrowth.grow(before, 91, EMPTY);
 
         int occupied = 0;
         for (String slot : after) {
@@ -61,8 +61,8 @@ class SlotGrowthTest {
 
     @Test
     void growsToTheExactRequestedSize() {
-        assertEquals(18, SlotGrowth.grow(Collections.<String>emptyList(), 18, EMPTY).size());
-        assertEquals(33, SlotGrowth.grow(SlotGrowth.grow(Collections.<String>emptyList(), 18, EMPTY), 33, EMPTY).size());
+        assertEquals(26, SlotGrowth.grow(Collections.<String>emptyList(), 26, EMPTY).size());
+        assertEquals(52, SlotGrowth.grow(SlotGrowth.grow(Collections.<String>emptyList(), 26, EMPTY), 52, EMPTY).size());
     }
 
     @Test

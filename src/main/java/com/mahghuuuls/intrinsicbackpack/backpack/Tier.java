@@ -5,13 +5,17 @@ package com.mahghuuuls.intrinsicbackpack.backpack;
  *
  * <p>This enum is the only place slot counts and tier ordering are defined. Nothing else may
  * restate a capacity or decide which upgrade advances which tier.
+ *
+ * <p>Every count is a whole number of rows at the screen's column count, which is what lets the
+ * screen draw a grid with no short final row. A count that is not a multiple would render a row of
+ * slot bevels where no item can go; a test asserts the multiple rather than trusting this comment.
  */
 public enum Tier {
 
-    COMMON(18),
-    UNCOMMON(33),
-    RARE(66),
-    EPIC(99);
+    COMMON(26),
+    UNCOMMON(52),
+    RARE(78),
+    EPIC(91);
 
     private final int slotCount;
 
@@ -39,6 +43,35 @@ public enum Tier {
             throw new IllegalStateException("Tier " + name() + " has no next tier");
         }
         return values()[ordinal() + 1];
+    }
+
+    /**
+     * The tier with this ordinal, or {@link #COMMON} when the value is out of range.
+     *
+     * <p>Used to read a tier that arrived over the network. A value from a mismatched version means
+     * nothing to this enum, and the smallest compartment is the safe reading: it can never claim
+     * more slots than the sender has.
+     */
+    public static Tier fromOrdinal(int ordinal) {
+        Tier[] tiers = values();
+        return ordinal < 0 || ordinal >= tiers.length ? COMMON : tiers[ordinal];
+    }
+
+    /** The tier every compartment starts at. */
+    public static Tier lowest() {
+        return values()[0];
+    }
+
+    /**
+     * The top of the chain. Derived by walking rather than named, so adding a tier does not require
+     * remembering to change this too.
+     */
+    public static Tier highest() {
+        Tier tier = lowest();
+        while (!tier.isMaximum()) {
+            tier = tier.next();
+        }
+        return tier;
     }
 
     /**

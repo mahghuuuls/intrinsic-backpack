@@ -30,17 +30,17 @@ class ItemStackCompartmentStorageTest {
     @Test
     void growingKeepsEveryStackAtItsIndex() {
         ItemStackCompartmentStorage storage = new ItemStackCompartmentStorage();
-        storage.growTo(18);
+        storage.growTo(26);
         storage.setStackInSlot(0, new ItemStack(Items.DIAMOND, 5));
-        storage.setStackInSlot(17, new ItemStack(Items.IRON_INGOT, 64));
+        storage.setStackInSlot(25, new ItemStack(Items.IRON_INGOT, 64));
 
-        storage.growTo(33);
+        storage.growTo(52);
 
-        assertEquals(33, storage.slotCount());
+        assertEquals(52, storage.slotCount());
         assertEquals(Items.DIAMOND, storage.getStackInSlot(0).getItem());
         assertEquals(5, storage.getStackInSlot(0).getCount());
-        assertEquals(Items.IRON_INGOT, storage.getStackInSlot(17).getItem());
-        assertEquals(64, storage.getStackInSlot(17).getCount());
+        assertEquals(Items.IRON_INGOT, storage.getStackInSlot(25).getItem());
+        assertEquals(64, storage.getStackInSlot(25).getCount());
     }
 
     @Test
@@ -56,7 +56,7 @@ class ItemStackCompartmentStorageTest {
         compartment.raiseTier();
 
         assertEquals(Tier.EPIC, compartment.tier());
-        assertEquals(99, storage.slotCount());
+        assertEquals(91, storage.slotCount());
         for (int slot = 0; slot < Tier.COMMON.slotCount(); slot++) {
             assertEquals(slot + 1, storage.getStackInSlot(slot).getCount(),
                     "slot " + slot + " must survive every upgrade with its exact count");
@@ -66,12 +66,12 @@ class ItemStackCompartmentStorageTest {
     @Test
     void addedSlotsAreEmpty() {
         ItemStackCompartmentStorage storage = new ItemStackCompartmentStorage();
-        storage.growTo(18);
+        storage.growTo(26);
         storage.setStackInSlot(0, new ItemStack(Items.DIAMOND));
 
-        storage.growTo(33);
+        storage.growTo(52);
 
-        for (int slot = 18; slot < 33; slot++) {
+        for (int slot = 26; slot < 52; slot++) {
             assertTrue(storage.getStackInSlot(slot).isEmpty(), "slot " + slot + " must be empty");
         }
     }
@@ -79,34 +79,34 @@ class ItemStackCompartmentStorageTest {
     @Test
     void growingToTheSameSizeChangesNothing() {
         ItemStackCompartmentStorage storage = new ItemStackCompartmentStorage();
-        storage.growTo(18);
+        storage.growTo(26);
         storage.setStackInSlot(3, new ItemStack(Items.DIAMOND, 7));
 
-        storage.growTo(18);
+        storage.growTo(26);
 
-        assertEquals(18, storage.slotCount());
+        assertEquals(26, storage.slotCount());
         assertEquals(7, storage.getStackInSlot(3).getCount());
     }
 
     @Test
     void shrinkingIsRefused() {
         ItemStackCompartmentStorage storage = new ItemStackCompartmentStorage();
-        storage.growTo(33);
+        storage.growTo(52);
 
-        assertThrows(IllegalArgumentException.class, () -> storage.growTo(18));
+        assertThrows(IllegalArgumentException.class, () -> storage.growTo(26));
     }
 
     @Test
     void contentsSurviveASaveAndLoadRoundTrip() {
         ItemStackCompartmentStorage original = new ItemStackCompartmentStorage();
-        original.growTo(33);
+        original.growTo(52);
         original.setStackInSlot(0, new ItemStack(Items.DIAMOND, 5));
         original.setStackInSlot(32, new ItemStack(Items.GOLD_INGOT, 12));
 
         ItemStackCompartmentStorage loaded = new ItemStackCompartmentStorage();
         loaded.deserializeNBT(original.serializeNBT());
 
-        assertEquals(33, loaded.slotCount());
+        assertEquals(52, loaded.slotCount());
         assertEquals(5, loaded.getStackInSlot(0).getCount());
         assertEquals(Items.GOLD_INGOT, loaded.getStackInSlot(32).getItem());
     }
@@ -114,22 +114,22 @@ class ItemStackCompartmentStorageTest {
     @Test
     void clearingEmptiesEverySlotWithoutResizing() {
         ItemStackCompartmentStorage storage = new ItemStackCompartmentStorage();
-        storage.growTo(18);
+        storage.growTo(26);
         storage.setStackInSlot(0, new ItemStack(Items.DIAMOND));
 
         storage.clearAll();
 
-        assertEquals(18, storage.slotCount());
+        assertEquals(26, storage.slotCount());
         assertTrue(storage.getStackInSlot(0).isEmpty());
     }
 
     @Test
     void stacksReportsEverySlotInOrder() {
         ItemStackCompartmentStorage storage = new ItemStackCompartmentStorage();
-        storage.growTo(18);
+        storage.growTo(26);
         storage.setStackInSlot(2, new ItemStack(Items.DIAMOND, 3));
 
-        assertEquals(18, storage.stacks().size());
+        assertEquals(26, storage.stacks().size());
         assertEquals(3, storage.stacks().get(2).getCount());
         assertTrue(storage.stacks().get(0).isEmpty());
     }

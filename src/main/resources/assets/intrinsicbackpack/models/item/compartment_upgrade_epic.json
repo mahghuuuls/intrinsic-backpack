@@ -1,0 +1,6 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "intrinsicbackpack:items/compartment_upgrade_epic"
+  }
+}
