@@ -1,0 +1,5 @@
+{
+  "conditions": {
+    "recipes_enabled": "com.mahghuuuls.intrinsicbackpack.crafting.RecipesEnabledCondition"
+  }
+}

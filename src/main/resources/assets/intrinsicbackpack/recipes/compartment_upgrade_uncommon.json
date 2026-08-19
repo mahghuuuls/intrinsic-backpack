@@ -1,0 +1,14 @@
+{
+  "conditions": [{ "type": "intrinsicbackpack:recipes_enabled" }],
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " M ",
+    "MCM",
+    " M "
+  ],
+  "key": {
+    "M": { "item": "minecraft:gold_block" },
+    "C": { "item": "intrinsicbackpack:backpack_container" }
+  },
+  "result": { "item": "intrinsicbackpack:compartment_upgrade_uncommon", "count": 1 }
+}

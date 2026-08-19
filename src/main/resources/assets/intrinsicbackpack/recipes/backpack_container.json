@@ -1,0 +1,15 @@
+{
+  "conditions": [{ "type": "intrinsicbackpack:recipes_enabled" }],
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SLS",
+    "LIL",
+    "SLS"
+  ],
+  "key": {
+    "S": { "item": "minecraft:string" },
+    "L": { "item": "minecraft:leather" },
+    "I": { "item": "minecraft:iron_ingot" }
+  },
+  "result": { "item": "intrinsicbackpack:backpack_container", "count": 1 }
+}

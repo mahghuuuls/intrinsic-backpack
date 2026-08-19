@@ -1,0 +1,15 @@
+{
+  "conditions": [{ "type": "intrinsicbackpack:recipes_enabled" }],
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " N ",
+    "BCB",
+    " B "
+  ],
+  "key": {
+    "N": { "item": "minecraft:nether_star" },
+    "B": { "item": "minecraft:diamond_block" },
+    "C": { "item": "intrinsicbackpack:backpack_container" }
+  },
+  "result": { "item": "intrinsicbackpack:compartment_upgrade_epic", "count": 1 }
+}
