@@ -135,7 +135,11 @@ class AutopickRouterTest {
     }
 
     @Test
-    void aFullFirstClaimerDoesNotSpillIntoALaterClaimer() {
+    void aFullClaimerIsPassedOverForTheNextOneThatWantsIt() {
+        // Marking an item in two compartments says the player will have it in either, so a full
+        // first claimer does not end the search. This reverses the original rule, at the owner's
+        // decision on 2026-08-19, after watching cobblestone go to the main inventory while a
+        // compartment that had asked for it sat empty.
         BackpackData backpack = autopickOn();
         markOn(backpack, 0, COBBLESTONE);
         markOn(backpack, 2, COBBLESTONE);
@@ -143,9 +147,47 @@ class AutopickRouterTest {
 
         RouteDecision decision = AutopickRouter.route(backpack, COUNT, COBBLESTONE, false, onlyLastHasRoom);
 
+        assertTrue(decision.isAccepted());
+        assertEquals(2, decision.compartmentIndex());
+    }
+
+    @Test
+    void tabOrderStillDecidesBetweenTwoClaimersThatBothHaveRoom() {
+        // Passing over a full compartment is the only thing that changed. A claimer with room is
+        // still taken in tab order, so the earlier compartment wins whenever it can.
+        BackpackData backpack = autopickOn();
+        markOn(backpack, 0, COBBLESTONE);
+        markOn(backpack, 2, COBBLESTONE);
+
+        RouteDecision decision = AutopickRouter.route(backpack, COUNT, COBBLESTONE, false, ALWAYS_ROOM);
+
+        assertEquals(0, decision.compartmentIndex());
+    }
+
+    @Test
+    void theMainInventoryGetsItOnlyWhenEveryClaimerIsFull() {
+        BackpackData backpack = autopickOn();
+        markOn(backpack, 0, COBBLESTONE);
+        markOn(backpack, 2, COBBLESTONE);
+
+        RouteDecision decision = AutopickRouter.route(backpack, COUNT, COBBLESTONE, false, NEVER_ROOM);
+
         assertFalse(decision.isAccepted());
-        assertEquals(RouteDecision.Rejection.CLAIMING_COMPARTMENT_FULL, decision.rejection(),
-                "the first claimer is the destination; a later one is not overflow space");
+        assertEquals(RouteDecision.Rejection.CLAIMING_COMPARTMENT_FULL, decision.rejection());
+    }
+
+    @Test
+    void aCompartmentThatDidNotAskForItIsNoUseHowEverMuchRoomItHas() {
+        // The rule is still about what a compartment asked for. An empty compartment that never
+        // marked the item is not a destination, however full the ones that did are.
+        BackpackData backpack = autopickOn();
+        markOn(backpack, 0, COBBLESTONE);
+        CompartmentSpace onlyLastHasRoom = (index, identity) -> index == 2;
+
+        RouteDecision decision = AutopickRouter.route(backpack, COUNT, COBBLESTONE, false, onlyLastHasRoom);
+
+        assertFalse(decision.isAccepted(), "compartment 3 has room but never claimed cobblestone");
+        assertEquals(RouteDecision.Rejection.CLAIMING_COMPARTMENT_FULL, decision.rejection());
     }
 
     @Test

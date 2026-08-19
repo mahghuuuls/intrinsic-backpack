@@ -68,6 +68,17 @@ public final class BackpackConfig {
     @Config.RequiresWorldRestart
     public static String[] startingTiers = {"none", "none", "none"};
 
+    @Config.Name("diagnostic_mode")
+    @Config.Comment({
+            "Record in the log why each picked-up item went where it did.",
+            "Off by default, and meant to be switched on while investigating and off again after.",
+            "It records an item a compartment claimed, and an item a compartment wanted but could",
+            "not take. It says nothing about an item no compartment wanted, which is the ordinary",
+            "case and would otherwise write a line for every pickup in the game.",
+            "This mod has no config screen, so changing it means editing this file and restarting."
+    })
+    public static boolean diagnosticMode = false;
+
     @Config.Name("enable_recipes")
     @Config.Comment({
             "Ship the default crafting recipes for the upgrade items.",
@@ -98,6 +109,10 @@ public final class BackpackConfig {
 
     public static boolean recipesEnabled() {
         return enableRecipes;
+    }
+
+    public static boolean diagnosticMode() {
+        return diagnosticMode;
     }
 
     /**
@@ -206,6 +221,9 @@ public final class BackpackConfig {
         public static void onConfigChanged(ConfigChangedEvent.OnConfigChangedEvent event) {
             if (Tags.MOD_ID.equals(event.getModID())) {
                 ConfigManager.sync(Tags.MOD_ID, Config.Type.INSTANCE);
+                // The pickup path reads a snapshot rather than these fields, so it would otherwise
+                // go on using the values from startup for the rest of the session.
+                ConfigSnapshot.refresh();
             }
         }
     }

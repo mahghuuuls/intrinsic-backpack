@@ -37,11 +37,24 @@ public final class ItemIdentity {
         return new ItemIdentity(registryName.substring(0, separator), registryName.substring(separator + 1));
     }
 
+    /**
+     * The identity of an already-separated name.
+     *
+     * <p>Checked rather than joined and re-read. This is the form the item registry hands out, and
+     * it is taken on every item any player picks up; building a string only to take it apart again
+     * is work that path does not have to do.
+     */
     public static ItemIdentity of(String namespace, String path) {
         if (namespace == null || path == null) {
             throw new IllegalArgumentException("Namespace and path must not be null");
         }
-        return of(namespace + ":" + path);
+        if (namespace.isEmpty() || path.isEmpty()) {
+            throw new IllegalArgumentException("Expected namespace:path, got: " + namespace + ":" + path);
+        }
+        if (namespace.indexOf(':') >= 0 || path.indexOf(':') >= 0) {
+            throw new IllegalArgumentException("Expected one separator, got: " + namespace + ":" + path);
+        }
+        return new ItemIdentity(namespace, path);
     }
 
     public String namespace() {

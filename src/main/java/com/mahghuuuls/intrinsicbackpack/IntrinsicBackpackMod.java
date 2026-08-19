@@ -3,6 +3,7 @@ package com.mahghuuuls.intrinsicbackpack;
 import com.mahghuuuls.intrinsicbackpack.capability.BackpackCapability;
 import com.mahghuuuls.intrinsicbackpack.command.BackpackCommand;
 import com.mahghuuuls.intrinsicbackpack.config.BackpackConfig;
+import com.mahghuuuls.intrinsicbackpack.config.ConfigSnapshot;
 import com.mahghuuuls.intrinsicbackpack.network.BackpackGuiHandler;
 import com.mahghuuuls.intrinsicbackpack.network.PacketHandler;
 import net.minecraftforge.fml.common.Mod;
@@ -36,6 +37,10 @@ public class IntrinsicBackpackMod {
     public void preInit(FMLPreInitializationEvent event) {
         BackpackCapability.register();
         PacketHandler.register();
+
+        // Read once here so the pickup path never reads configuration itself. Refreshed again
+        // whenever a setting changes.
+        ConfigSnapshot.refresh();
 
         String clamped = BackpackConfig.reportClampingIfNeeded();
         if (clamped != null) {

@@ -35,8 +35,10 @@ public final class ItemIdentities {
             return null;
         }
         ResourceLocation name = stack.getItem().getRegistryName();
-        // Read through toString rather than its two halves, so this class does not restate the
-        // form of a registry name that ItemIdentity already knows how to read.
-        return name == null ? null : ItemIdentity.of(name.toString());
+        // Taken as two halves rather than as one joined string. This runs for every item every
+        // player picks up, and the registry already holds the two parts separately; joining them
+        // so that ItemIdentity can split them again is work with nothing to show for it.
+        return name == null ? null
+                : ItemIdentity.of(name.getNamespace(), name.getPath());
     }
 }

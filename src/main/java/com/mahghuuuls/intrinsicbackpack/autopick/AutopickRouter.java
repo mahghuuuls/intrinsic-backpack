@@ -15,8 +15,8 @@ import java.util.List;
  *   <li>No compartment has autopick on, so none is considered.</li>
  *   <li>The item is blocked by server configuration.</li>
  *   <li>The first visible compartment, in tab order, that has autopick on, whose filter claims the
- *       item, and which has room.</li>
- *   <li>Otherwise a rejection naming whether nothing matched, or the claiming compartment was full.</li>
+ *       item, and which has room. A claimer with no room is passed over and the search carries on.</li>
+ *   <li>Otherwise a rejection naming whether nothing claimed the item, or every claimer was full.</li>
  * </ol>
  *
  * <p>Autopick is each compartment's own setting. A compartment with it off is passed over as though
@@ -54,19 +54,25 @@ public final class AutopickRouter {
 
         List<Compartment> visible = backpack.visibleCompartments(configuredCount);
 
+        boolean somebodyWantedIt = false;
         for (int index = 0; index < visible.size(); index++) {
             Compartment candidate = visible.get(index);
             if (!candidate.isAutopickEnabled() || !candidate.filter().claims(identity)) {
                 continue;
             }
-            // The first compartment that claims the item is the destination, full or not. A full
-            // one falls through to the main inventory rather than spilling into a later claimer,
-            // because compartments are destinations the player chose, not overflow space.
-            return space.hasRoomFor(index, identity)
-                    ? RouteDecision.acceptedBy(index)
-                    : RouteDecision.rejected(RouteDecision.Rejection.CLAIMING_COMPARTMENT_FULL);
+            somebodyWantedIt = true;
+            if (space.hasRoomFor(index, identity)) {
+                return RouteDecision.acceptedBy(index);
+            }
+            // A full claimer is passed over rather than ending the search. Marking an item in two
+            // compartments says the player will have it in either, so the main inventory is where
+            // it goes when every compartment that asked for it is full, not when the first one is.
         }
 
-        return RouteDecision.rejected(RouteDecision.Rejection.NO_FILTER_MATCH);
+        // Told apart because they are different situations: nobody wanted the item, or somebody
+        // wanted it and had nowhere to put it. Only the second is worth a line in the log.
+        return RouteDecision.rejected(somebodyWantedIt
+                ? RouteDecision.Rejection.CLAIMING_COMPARTMENT_FULL
+                : RouteDecision.Rejection.NO_FILTER_MATCH);
     }
 }
