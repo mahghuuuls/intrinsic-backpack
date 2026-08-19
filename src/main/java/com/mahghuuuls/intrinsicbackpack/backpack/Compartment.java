@@ -13,6 +13,7 @@ public final class Compartment {
     private final CompartmentFilter filter = new CompartmentFilter();
     private final CompartmentStorage storage;
     private Tier tier;
+    private boolean autopickEnabled;
 
     public Compartment(Tier tier, CompartmentStorage storage) {
         if (tier == null) {
@@ -41,6 +42,22 @@ public final class Compartment {
 
     public CompartmentFilter filter() {
         return filter;
+    }
+
+    /**
+     * Whether this compartment takes items as they are picked up.
+     *
+     * <p>Off until the player turns it on, and asked of each compartment rather than of the
+     * backpack. The filter beside it is already this compartment's own, and a switch that read as
+     * one compartment's but silently changed all of them was the confusing part: a player setting
+     * up one compartment would find they had changed the others too.
+     */
+    public boolean isAutopickEnabled() {
+        return autopickEnabled;
+    }
+
+    public void setAutopickEnabled(boolean enabled) {
+        this.autopickEnabled = enabled;
     }
 
     public boolean canBeUpgraded() {

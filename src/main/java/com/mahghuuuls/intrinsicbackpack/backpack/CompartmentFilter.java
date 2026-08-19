@@ -16,6 +16,19 @@ import java.util.Set;
  */
 public final class CompartmentFilter {
 
+    /**
+     * How many item types one filter can hold.
+     *
+     * <p>A filter is edited by clicking the marks themselves, and the screen shows every one of
+     * them at once, in a grid three rows deep and as wide as a compartment. A filter allowed to
+     * grow past that would hold marks a player can neither see nor reach, and the only way out
+     * would be a scrolling list that nothing else in this mod has.
+     *
+     * <p>The screen derives its grid from this number rather than the other way round, so the rule
+     * lives with the filter and the layout follows it.
+     */
+    public static final int MAX_MARKS = 39;
+
     private final Set<ItemIdentity> marked = new LinkedHashSet<ItemIdentity>();
     private FilterMode mode = FilterMode.WHITELIST;
 
@@ -30,10 +43,26 @@ public final class CompartmentFilter {
         this.mode = newMode;
     }
 
-    /** @return true when the identity was not already marked */
+    /** Whether this filter already holds as many marks as it can. */
+    public boolean isFull() {
+        return marked.size() >= MAX_MARKS;
+    }
+
+    /**
+     * Records an item type, if there is room for it.
+     *
+     * @return true when the identity was added. False covers both refusals: it was already there,
+     *         or the filter is full. A caller that has to tell a player which one asks
+     *         {@link #isMarked} and {@link #isFull} first. Marking something already marked is not
+     *         a failure, and a full filter is; one boolean cannot say which happened, and this one
+     *         deliberately does not pretend to.
+     */
     public boolean mark(ItemIdentity identity) {
         if (identity == null) {
             throw new IllegalArgumentException("Identity must not be null");
+        }
+        if (isFull() && !marked.contains(identity)) {
+            return false;
         }
         return marked.add(identity);
     }

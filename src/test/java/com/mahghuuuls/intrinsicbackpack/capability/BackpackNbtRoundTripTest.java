@@ -2,11 +2,16 @@ package com.mahghuuuls.intrinsicbackpack.capability;
 
 import com.mahghuuuls.intrinsicbackpack.backpack.BackpackData;
 import com.mahghuuuls.intrinsicbackpack.backpack.Compartment;
+import com.mahghuuuls.intrinsicbackpack.backpack.CompartmentFilter;
+import com.mahghuuuls.intrinsicbackpack.backpack.FilterMode;
+import com.mahghuuuls.intrinsicbackpack.backpack.ItemIdentity;
 import com.mahghuuuls.intrinsicbackpack.backpack.Tier;
 import net.minecraft.init.Bootstrap;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.nbt.NBTTagString;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagString;
 import org.junit.jupiter.api.BeforeAll;
@@ -36,8 +41,11 @@ class BackpackNbtRoundTripTest {
 
     private static BackpackData populated() {
         BackpackData backpack = BackpackCapability.newBackpack();
-        backpack.setAutopickEnabled(true);
         List<Compartment> compartments = backpack.ensureCompartments(5, index -> Tier.COMMON);
+        // On for two of the five, so a round trip that wrote one value for the whole backpack, or
+        // read one back onto every compartment, could not pass.
+        compartments.get(0).setAutopickEnabled(true);
+        compartments.get(4).setAutopickEnabled(true);
         compartments.get(0).raiseTier();
         compartments.get(4).raiseTier();
         compartments.get(4).raiseTier();
@@ -48,6 +56,85 @@ class BackpackNbtRoundTripTest {
     }
 
 
+
+    @Test
+    void filterModeAndMarksSurviveASaveAndLoad() {
+        // A filter is the whole point of having compartments rather than one big inventory, and
+        // losing one is invisible: the compartment still works, it just stops claiming what the
+        // player told it to, and they find out when something ends up in the wrong place.
+        BackpackData backpack = BackpackCapability.newBackpack();
+        List<Compartment> compartments = backpack.ensureCompartments(2, index -> Tier.COMMON);
+        compartments.get(0).filter().setMode(FilterMode.BLACKLIST);
+        compartments.get(0).filter().mark(ItemIdentity.of("minecraft:cobblestone"));
+        compartments.get(0).filter().mark(ItemIdentity.of("minecraft:dirt"));
+        compartments.get(1).filter().mark(ItemIdentity.of("minecraft:diamond"));
+
+        BackpackData loaded = BackpackCapability.read(
+                (NBTTagCompound) BackpackCapability.write(backpack), "TestPlayer");
+
+        List<Compartment> after = loaded.visibleCompartments(2);
+        assertEquals(FilterMode.BLACKLIST, after.get(0).filter().mode());
+        assertTrue(after.get(0).filter().isMarked(ItemIdentity.of("minecraft:cobblestone")));
+        assertTrue(after.get(0).filter().isMarked(ItemIdentity.of("minecraft:dirt")));
+        assertEquals(2, after.get(0).filter().marked().size(), "no mark may be invented");
+
+        assertEquals(FilterMode.WHITELIST, after.get(1).filter().mode(), "the untouched default");
+        assertTrue(after.get(1).filter().isMarked(ItemIdentity.of("minecraft:diamond")));
+        assertFalse(after.get(1).filter().isMarked(ItemIdentity.of("minecraft:dirt")),
+                "a mark must not leak between compartments");
+    }
+
+    @Test
+    void marksAreRestoredInTheOrderTheyWereMade() {
+        // The screen lists them, so a set that reordered on every load would shuffle the player's
+        // filter under them for no reason.
+        BackpackData backpack = BackpackCapability.newBackpack();
+        Compartment compartment = backpack.ensureCompartments(1, index -> Tier.COMMON).get(0);
+        compartment.filter().mark(ItemIdentity.of("minecraft:stone"));
+        compartment.filter().mark(ItemIdentity.of("minecraft:apple"));
+        compartment.filter().mark(ItemIdentity.of("minecraft:coal"));
+
+        BackpackData loaded = BackpackCapability.read(
+                (NBTTagCompound) BackpackCapability.write(backpack), "TestPlayer");
+
+        assertEquals("[minecraft:stone, minecraft:apple, minecraft:coal]",
+                loaded.visibleCompartments(1).get(0).filter().marked().toString());
+    }
+
+    @Test
+    void anUnreadableMarkIsDroppedWithoutTakingTheRestOfTheFilterWithIt() {
+        BackpackData backpack = BackpackCapability.newBackpack();
+        Compartment compartment = backpack.ensureCompartments(1, index -> Tier.COMMON).get(0);
+        compartment.filter().mark(ItemIdentity.of("minecraft:stone"));
+
+        NBTTagCompound saved = (NBTTagCompound) BackpackCapability.write(backpack);
+        NBTTagList entries = saved.getTagList("compartments", 10);
+        NBTTagList marks = entries.getCompoundTagAt(0).getTagList("marked", 8);
+        marks.appendTag(new NBTTagString("this is not an item name"));
+
+        BackpackData loaded = BackpackCapability.read(saved, "TestPlayer");
+
+        CompartmentFilter filter = loaded.visibleCompartments(1).get(0).filter();
+        assertEquals(1, filter.marked().size(), "only the unreadable mark is dropped");
+        assertTrue(filter.isMarked(ItemIdentity.of("minecraft:stone")));
+    }
+
+    @Test
+    void anUnknownFilterModeLoadsAsTheOneThatClaimsNothing() {
+        // The direction matters. A mode this version cannot read becoming Blacklist would make the
+        // compartment claim everything the moment autopick was on, which is the loudest possible
+        // wrong answer; Whitelist with the player's marks claims only what they asked for.
+        BackpackData backpack = BackpackCapability.newBackpack();
+        backpack.ensureCompartments(1, index -> Tier.COMMON);
+
+        NBTTagCompound saved = (NBTTagCompound) BackpackCapability.write(backpack);
+        saved.getTagList("compartments", 10).getCompoundTagAt(0)
+                .setString("filterMode", "SOMETHING_FROM_A_LATER_VERSION");
+
+        BackpackData loaded = BackpackCapability.read(saved, "TestPlayer");
+
+        assertEquals(FilterMode.WHITELIST, loaded.visibleCompartments(1).get(0).filter().mode());
+    }
     @Test
     void aLockedCompartmentSurvivesASaveAndLoad() {
         // A compartment at None serialises a zero-size handler. Reading that back depends on the
@@ -92,10 +179,12 @@ class BackpackNbtRoundTripTest {
     void aRoundTripPreservesTiersContentsAndAutopick() {
         BackpackData loaded = BackpackCapability.read(BackpackCapability.write(populated()), "TestPlayer");
 
-        assertTrue(loaded.isAutopickEnabled());
         assertEquals(5, loaded.storedCompartmentCount());
 
         List<Compartment> compartments = loaded.visibleCompartments(5);
+        assertTrue(compartments.get(0).isAutopickEnabled());
+        assertFalse(compartments.get(1).isAutopickEnabled(), "each compartment keeps its own answer");
+        assertTrue(compartments.get(4).isAutopickEnabled());
         assertEquals(Tier.UNCOMMON, compartments.get(0).tier());
         assertEquals(Tier.EPIC, compartments.get(4).tier());
         assertEquals(7, storageOf(compartments.get(0)).getStackInSlot(0).getCount());
@@ -118,7 +207,48 @@ class BackpackNbtRoundTripTest {
         BackpackData off = BackpackCapability.newBackpack();
         off.ensureCompartments(3, index -> Tier.COMMON);
 
-        assertFalse(BackpackCapability.read(BackpackCapability.write(off), "TestPlayer").isAutopickEnabled());
+        BackpackData loaded = BackpackCapability.read(BackpackCapability.write(off), "TestPlayer");
+
+        for (Compartment compartment : loaded.visibleCompartments(3)) {
+            assertFalse(compartment.isAutopickEnabled());
+        }
+    }
+
+    @Test
+    void aBackpackSavedBeforeAutopickMovedKeepsTheSettingItHad() {
+        // Autopick used to be one value on the backpack. A save from that version has it there and
+        // has nothing on its compartments, and NBT answers false for a tag that is not present, so
+        // reading the compartment value alone would switch off a setting the player had chosen.
+        NBTTagCompound legacy = BackpackCapability.write(populated());
+        legacy.setBoolean("autopick", true);
+        NBTTagList entries = legacy.getTagList("compartments", 10);
+        for (int index = 0; index < entries.tagCount(); index++) {
+            entries.getCompoundTagAt(index).removeTag("autopick");
+        }
+
+        BackpackData loaded = BackpackCapability.read(legacy, "TestPlayer");
+
+        for (Compartment compartment : loaded.visibleCompartments(5)) {
+            assertTrue(compartment.isAutopickEnabled(),
+                    "every compartment of a backpack that had autopick on keeps it on");
+        }
+    }
+
+    @Test
+    void aBackpackSavedBeforeAutopickMovedAndHavingItOffStaysOff() {
+        NBTTagCompound legacy = BackpackCapability.write(populated());
+        legacy.setBoolean("autopick", false);
+        NBTTagList entries = legacy.getTagList("compartments", 10);
+        for (int index = 0; index < entries.tagCount(); index++) {
+            entries.getCompoundTagAt(index).removeTag("autopick");
+        }
+
+        BackpackData loaded = BackpackCapability.read(legacy, "TestPlayer");
+
+        for (Compartment compartment : loaded.visibleCompartments(5)) {
+            assertFalse(compartment.isAutopickEnabled(),
+                    "nothing may start collecting that was not collecting before");
+        }
     }
 
     @Test
@@ -126,7 +256,6 @@ class BackpackNbtRoundTripTest {
         BackpackData loaded = BackpackCapability.read(new NBTTagCompound(), "TestPlayer");
 
         assertEquals(0, loaded.storedCompartmentCount());
-        assertFalse(loaded.isAutopickEnabled());
     }
 
     @Test

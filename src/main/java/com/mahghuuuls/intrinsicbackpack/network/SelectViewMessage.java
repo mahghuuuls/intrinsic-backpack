@@ -53,6 +53,9 @@ public class SelectViewMessage implements IMessage {
                             container.activeIndex(), container.activeTier(),
                             container.visibleCompartmentCount(), container.view()), player);
                     player.sendAllContents(container, container.getInventory());
+                    // The filter travels on its own, and the client has never been told this
+                    // compartment's marks until it opens the view that shows them.
+                    FilterStateMessage.sendTo(player, container);
                 }
             });
             return null;

@@ -1,5 +1,6 @@
 package com.mahghuuuls.intrinsicbackpack.inventory;
 
+import com.mahghuuuls.intrinsicbackpack.backpack.CompartmentFilter;
 import com.mahghuuuls.intrinsicbackpack.backpack.Tier;
 import com.mahghuuuls.intrinsicbackpack.client.ChestTexture;
 import org.junit.jupiter.api.Test;
@@ -256,5 +257,94 @@ class BackpackLayoutTest {
         }
         assertTrue(BackpackLayout.screenWidth()
                 >= BackpackLayout.GRID_LEFT + BackpackLayout.COLUMNS * BackpackLayout.SLOT_SIZE);
+    }
+
+    @Test
+    void theFilterGridHoldsExactlyAsManyMarksAsAFilterCan() {
+        // Sized any smaller, a filter could hold marks with no cell to draw or click; sized larger,
+        // the view would draw cells nothing can ever fill. The number is the filter's, and this is
+        // what stops the two being changed apart.
+        assertEquals(CompartmentFilter.MAX_MARKS, BackpackLayout.markerCellCount(),
+                "the marker grid and the filter must hold the same number of marks");
+        assertEquals(0, CompartmentFilter.MAX_MARKS % BackpackLayout.MARKER_COLUMNS,
+                "the grid would draw a short final row");
+    }
+
+    @Test
+    void filterCellsAdvanceLeftToRightThenDown() {
+        for (int cell = 1; cell < BackpackLayout.markerCellCount(); cell++) {
+            boolean sameRow = cell % BackpackLayout.MARKER_COLUMNS != 0;
+            if (sameRow) {
+                assertEquals(BackpackLayout.markerCellX(cell - 1) + BackpackLayout.SLOT_SIZE,
+                        BackpackLayout.markerCellX(cell), "cell " + cell + " is not beside the last");
+                assertEquals(BackpackLayout.markerCellY(cell - 1), BackpackLayout.markerCellY(cell),
+                        "cell " + cell + " left its row");
+            } else {
+                assertEquals(BackpackLayout.markerCellX(0), BackpackLayout.markerCellX(cell),
+                        "cell " + cell + " did not return to the left edge");
+                assertEquals(BackpackLayout.markerCellY(cell - 1) + BackpackLayout.SLOT_SIZE,
+                        BackpackLayout.markerCellY(cell), "cell " + cell + " is not on the next row");
+            }
+        }
+    }
+
+    @Test
+    void theFilterControlsAndGridStayInsideTheirView() {
+        int viewTop = BackpackLayout.HEADER_HEIGHT;
+        int viewBottom = BackpackLayout.playerBlockTop(BackpackView.AUTOPICK, Tier.COMMON);
+        int lastCell = BackpackLayout.markerCellCount() - 1;
+
+        assertTrue(BackpackLayout.controlTop() >= viewTop, "the controls start above the view");
+        assertTrue(BackpackLayout.markerCellY(0)
+                        >= BackpackLayout.controlTop() + BackpackLayout.CONTROL_SIZE,
+                "the grid runs into the controls above it");
+        assertTrue(BackpackLayout.markerCellY(lastCell) + BackpackLayout.SLOT_SIZE <= viewBottom,
+                "the grid runs into the player inventory");
+
+        int lastCellRight = BackpackLayout.markerCellX(BackpackLayout.MARKER_COLUMNS - 1)
+                + BackpackLayout.SLOT_SIZE;
+        assertTrue(lastCellRight <= BackpackLayout.PANEL_WIDTH, "the grid runs off the panel");
+    }
+
+    @Test
+    void theControlRowSitsCentredWhateverWidthItTurnsOut() {
+        // Centred as a pair rather than each control in its own half, which left the row looking
+        // left-heavy because one label is much longer than the other.
+        for (int rowWidth : new int[] {40, 100, 198, BackpackLayout.PANEL_WIDTH}) {
+            int left = BackpackLayout.controlRowLeft(rowWidth);
+            int right = BackpackLayout.PANEL_WIDTH - (left + rowWidth);
+            assertTrue(Math.abs(left - right) <= 1,
+                    "a row of " + rowWidth + " sits " + left + " from one edge and " + right
+                            + " from the other");
+            assertTrue(left >= 0, "a row of " + rowWidth + " starts off the panel");
+        }
+    }
+
+    @Test
+    void twoControlsAtTheirWidestStillFitTheRow() {
+        // The widest a control can get is its button, the gap, and the longest label the layout
+        // will allow. Two of those plus the gap between them have to fit, or a language with long
+        // labels would push the row off the panel instead of trimming a word.
+        assertTrue(BackpackLayout.controlLabelWidth() > 0, "there is no room for a label at all");
+
+        int widest = BackpackLayout.CONTROL_SIZE + BackpackLayout.CONTROL_LABEL_GAP
+                + BackpackLayout.controlLabelWidth();
+        int rowWidth = BackpackLayout.CONTROL_COUNT * widest + BackpackLayout.CONTROL_GROUP_GAP;
+
+        assertTrue(rowWidth <= BackpackLayout.PANEL_WIDTH,
+                "the widest row needs " + rowWidth + " of " + BackpackLayout.PANEL_WIDTH);
+        assertTrue(BackpackLayout.controlRowLeft(rowWidth) >= 0,
+                "the widest row starts off the panel");
+    }
+
+    @Test
+    void theFilterViewIsTheSameHeightAtEveryTier() {
+        // Its grid is the filter's, not the compartment's. A filter holds the same number of marks
+        // whatever the compartment can store, so nothing here follows the tier.
+        for (Tier tier : Tier.values()) {
+            assertEquals(BackpackLayout.screenHeight(BackpackView.AUTOPICK, Tier.COMMON),
+                    BackpackLayout.screenHeight(BackpackView.AUTOPICK, tier),
+                    "the filter view must not follow the tier's grid");
+        }
     }
 }

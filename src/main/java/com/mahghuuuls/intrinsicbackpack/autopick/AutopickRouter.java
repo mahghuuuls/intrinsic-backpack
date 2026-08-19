@@ -12,11 +12,16 @@ import java.util.List;
  * <p>This class owns the whole precedence order and nothing else restates any part of it:
  *
  * <ol>
- *   <li>Autopick off, so no compartment is considered.</li>
+ *   <li>No compartment has autopick on, so none is considered.</li>
  *   <li>The item is blocked by server configuration.</li>
- *   <li>The first visible compartment, in tab order, whose filter claims it and which has room.</li>
+ *   <li>The first visible compartment, in tab order, that has autopick on, whose filter claims the
+ *       item, and which has room.</li>
  *   <li>Otherwise a rejection naming whether nothing matched, or the claiming compartment was full.</li>
  * </ol>
+ *
+ * <p>Autopick is each compartment's own setting. A compartment with it off is passed over as though
+ * its filter claimed nothing, so a player can leave one compartment collecting ore while another
+ * holds what they put there by hand.
  *
  * <p>Routing mutates nothing and logs nothing. The caller applies the decision and reports it, which
  * is what lets diagnostics describe the same decision the mod acted on.
@@ -38,7 +43,9 @@ public final class AutopickRouter {
                                       ItemIdentity identity,
                                       boolean blocked,
                                       CompartmentSpace space) {
-        if (!backpack.isAutopickEnabled()) {
+        if (!backpack.anyCompartmentAutopicking(configuredCount)) {
+            // Told apart from nothing matching, because they read the same to a player and mean
+            // different things: one is a switch, the other is a filter.
             return RouteDecision.rejected(RouteDecision.Rejection.AUTOPICK_DISABLED);
         }
         if (blocked) {
@@ -48,7 +55,8 @@ public final class AutopickRouter {
         List<Compartment> visible = backpack.visibleCompartments(configuredCount);
 
         for (int index = 0; index < visible.size(); index++) {
-            if (!visible.get(index).filter().claims(identity)) {
+            Compartment candidate = visible.get(index);
+            if (!candidate.isAutopickEnabled() || !candidate.filter().claims(identity)) {
                 continue;
             }
             // The first compartment that claims the item is the destination, full or not. A full

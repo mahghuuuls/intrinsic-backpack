@@ -21,8 +21,12 @@ class BackpackDataTest {
     }
 
     @Test
-    void autopickIsOffForANewPlayer() {
-        assertFalse(backpack().isAutopickEnabled());
+    void autopickIsOffForANewCompartment() {
+        // Each compartment answers for itself, and none of them starts collecting. A player who has
+        // marked nothing yet must not find items diverted the first time they open the screen.
+        for (Compartment compartment : backpack().ensureCompartments(3, index -> Tier.COMMON)) {
+            assertFalse(compartment.isAutopickEnabled());
+        }
     }
 
     @Test

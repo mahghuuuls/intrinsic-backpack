@@ -19,11 +19,22 @@ public class IconButton extends SlotHeightButton {
     /** Icon textures are square and drawn at their own size. */
     private static final int ICON_SIZE = 16;
 
-    private final ResourceLocation icon;
+    private ResourceLocation icon;
 
     public IconButton(int id, int x, int y, int size, ResourceLocation icon) {
         super(id, x, y, size, size, "");
         this.icon = icon;
+    }
+
+    /**
+     * Changes the symbol on the button.
+     *
+     * <p>For a button whose symbol says what state it is in, rather than only what it does. Swapped
+     * on the button that exists rather than by rebuilding the screen, because rebuilding it would
+     * discard every other mod's buttons and fire the init events again for a change of picture.
+     */
+    public void setIcon(ResourceLocation newIcon) {
+        this.icon = newIcon;
     }
 
     @Override

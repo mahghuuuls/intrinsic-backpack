@@ -1,14 +1,21 @@
 package com.mahghuuuls.intrinsicbackpack.client;
 
+import com.mahghuuuls.intrinsicbackpack.backpack.FilterMode;
+import com.mahghuuuls.intrinsicbackpack.backpack.ItemIdentity;
 import com.mahghuuuls.intrinsicbackpack.backpack.Tier;
 import com.mahghuuuls.intrinsicbackpack.inventory.BackpackContainer;
 import com.mahghuuuls.intrinsicbackpack.inventory.BackpackLayout;
 import com.mahghuuuls.intrinsicbackpack.inventory.BackpackView;
 import com.mahghuuuls.intrinsicbackpack.item.ModItems;
+import com.mahghuuuls.intrinsicbackpack.item.TierRarity;
 import com.mahghuuuls.intrinsicbackpack.network.ApplyUpgradeMessage;
+import com.mahghuuuls.intrinsicbackpack.network.MarkFilterMessage;
 import com.mahghuuuls.intrinsicbackpack.network.PacketHandler;
 import com.mahghuuuls.intrinsicbackpack.network.SelectCompartmentMessage;
 import com.mahghuuuls.intrinsicbackpack.network.SelectViewMessage;
+import com.mahghuuuls.intrinsicbackpack.network.SetFilterModeMessage;
+import com.mahghuuuls.intrinsicbackpack.network.ToggleAutopickMessage;
+import com.mahghuuuls.intrinsicbackpack.network.UnmarkFilterMessage;
 import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.inventory.GuiContainer;
@@ -21,10 +28,13 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.text.TextFormatting;
 
 import javax.annotation.Nullable;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -46,15 +56,66 @@ public class GuiBackpack extends GuiContainer {
             new ResourceLocation("minecraft", "textures/gui/container/generic_54.png");
 
     private static final int UPGRADE_BUTTON_ID = 0;
+    private static final int AUTOPICK_BUTTON_ID = 1;
+    private static final int FILTER_MODE_BUTTON_ID = 2;
 
     private static final ResourceLocation UPGRADE_ICON =
             new ResourceLocation("intrinsicbackpack", "textures/gui/upgrade_arrow.png");
+    /**
+     * Each control's symbol says what state it is in, not only what it does.
+     *
+     * <p>The autopick hopper turns green when it is on, and the filter sheet turns dark when it is
+     * reading its marks as a blacklist. A player takes that in at a glance, before reading the word
+     * beside it, and it is the same answer the word gives rather than a second one.
+     */
+    private static final ResourceLocation AUTOPICK_ICON =
+            new ResourceLocation("intrinsicbackpack", "textures/gui/autopick.png");
+    private static final ResourceLocation AUTOPICK_ON_ICON =
+            new ResourceLocation("intrinsicbackpack", "textures/gui/autopick_on.png");
+    private static final ResourceLocation FILTER_WHITELIST_ICON =
+            new ResourceLocation("intrinsicbackpack", "textures/gui/filter_whitelist.png");
+    private static final ResourceLocation FILTER_BLACKLIST_ICON =
+            new ResourceLocation("intrinsicbackpack", "textures/gui/filter_blacklist.png");
+
+    /**
+     * On and off, in colours dark enough to read on the panel.
+     *
+     * <p>Not the game's own green and red, which are meant for a tooltip's black background: against
+     * the panel grey they measure 1.8 and 2.6, where three is about the floor for text a person can
+     * read. These measure 4.6 and 5.4. The tooltip, which does have a dark background, uses the
+     * vanilla colours; the two greens are the same idea in the two places it has to live.
+     */
+    private static final int LABEL_ON = 0x0F5F14;
+    private static final int LABEL_OFF = 0x8B1A1A;
 
     /** A dark tint over the ghost item, so it reads as a hint and not as something the player has. */
     private static final int GHOST_TINT = 0xB0202020;
 
+    /**
+     * A lighter tint over a marked type, for the same reason and to a lesser degree.
+     *
+     * <p>A mark is a reference to an item, not an item, and nothing in a filter can be picked up.
+     * The tint says so before the player tries. It is weaker than the ghost's because there can be
+     * a screenful of them at once, and at the ghost's strength a full filter reads as a grey smear
+     * rather than as a list of things the player chose.
+     */
+    private static final int MARK_TINT = 0x60202020;
+
     private final BackpackContainer backpackContainer;
     private GuiButton upgradeButton;
+    private IconButton autopickButton;
+    private IconButton filterModeButton;
+
+    /**
+     * Where each control and its label begin, measured when the screen was built.
+     *
+     * <p>Each pair is centred in its own half of the row, and how wide a pair is depends on how
+     * long its label is in the language being played. Kept here so the button and the word beside
+     * it are placed from one number: worked out twice, they would drift apart in any language whose
+     * label is a different length from English.
+     */
+    private int autopickGroupLeft;
+    private int filterGroupLeft;
 
     public GuiBackpack(BackpackContainer container) {
         super(container);
@@ -69,10 +130,35 @@ public class GuiBackpack extends GuiContainer {
         this.ySize = BackpackLayout.screenHeight(backpackContainer.view(), backpackContainer.activeTier());
         super.initGui();
 
+        // Every view builds its own controls, and the ones it does not have are forgotten rather
+        // than hidden. A button left behind from another view is still in the button list, still
+        // pressable by a keyboard, and still asking about a compartment nobody is looking at.
+        upgradeButton = null;
+        autopickButton = null;
+        filterModeButton = null;
+
+        if (backpackContainer.view() == BackpackView.AUTOPICK) {
+            // Measured against both states, so nothing shifts sideways when a label changes from
+            // one word to a longer one under the player's cursor.
+            int autopickWidth = groupWidth(autopickLine(true), autopickLine(false));
+            int filterWidth = groupWidth(modeLabel(FilterMode.WHITELIST),
+                    modeLabel(FilterMode.BLACKLIST));
+            autopickGroupLeft = BackpackLayout.controlRowLeft(
+                    autopickWidth + BackpackLayout.CONTROL_GROUP_GAP + filterWidth);
+            filterGroupLeft = autopickGroupLeft + autopickWidth + BackpackLayout.CONTROL_GROUP_GAP;
+
+            autopickButton = new IconButton(AUTOPICK_BUTTON_ID,
+                    guiLeft + autopickGroupLeft, guiTop + BackpackLayout.controlTop(),
+                    BackpackLayout.CONTROL_SIZE, autopickIcon());
+            filterModeButton = new IconButton(FILTER_MODE_BUTTON_ID,
+                    guiLeft + filterGroupLeft, guiTop + BackpackLayout.controlTop(),
+                    BackpackLayout.CONTROL_SIZE, filterModeIcon());
+            this.buttonList.add(autopickButton);
+            this.buttonList.add(filterModeButton);
+            return;
+        }
+
         if (backpackContainer.view() != BackpackView.UPGRADE) {
-            // The button belongs to the upgrade view. Nothing else needs one, and a button on a
-            // screen that has no use for it is a thing to explain away.
-            upgradeButton = null;
             return;
         }
 
@@ -94,6 +180,54 @@ public class GuiBackpack extends GuiContainer {
             // Greyed out unless pressing it would actually do something. The panel says why below.
             upgradeButton.enabled = canUpgradeNow();
         }
+        if (autopickButton != null) {
+            // Set every tick rather than when the button is pressed, because the state that decides
+            // it comes back from the server. A symbol changed on the press would be showing an
+            // answer the client made up, and would keep showing it if the server refused.
+            autopickButton.setIcon(autopickIcon());
+        }
+        if (filterModeButton != null) {
+            filterModeButton.setIcon(filterModeIcon());
+        }
+    }
+
+    private ResourceLocation autopickIcon() {
+        return backpackContainer.autopickEnabled() ? AUTOPICK_ON_ICON : AUTOPICK_ICON;
+    }
+
+    private ResourceLocation filterModeIcon() {
+        return backpackContainer.filterMode() == FilterMode.BLACKLIST
+                ? FILTER_BLACKLIST_ICON : FILTER_WHITELIST_ICON;
+    }
+
+    /** The word for a control's state, as it is written on the panel. */
+    private String autopickLabel(boolean enabled) {
+        return I18n.format(enabled ? "intrinsicbackpack.gui.autopick.on"
+                : "intrinsicbackpack.gui.autopick.off");
+    }
+
+    private String modeLabel(FilterMode mode) {
+        return I18n.format("intrinsicbackpack.filter.mode." + mode.name().toLowerCase(Locale.ROOT));
+    }
+
+    /** The whole line the panel writes for the autopick control, name and state together. */
+    private String autopickLine(boolean enabled) {
+        return I18n.format("intrinsicbackpack.gui.autopick") + " " + autopickLabel(enabled);
+    }
+
+    /**
+     * How wide a control and its label are together.
+     *
+     * <p>Sized by the longest of the labels it might have to show, so pressing a control does not
+     * move it, or the one beside it, sideways.
+     */
+    private int groupWidth(String... labels) {
+        int widest = 0;
+        for (String label : labels) {
+            widest = Math.max(widest, fontRenderer.getStringWidth(label));
+        }
+        return BackpackLayout.CONTROL_SIZE + BackpackLayout.CONTROL_LABEL_GAP
+                + Math.min(widest, BackpackLayout.controlLabelWidth());
     }
 
     /**
@@ -114,6 +248,22 @@ public class GuiBackpack extends GuiContainer {
 
     @Override
     protected void actionPerformed(GuiButton button) throws IOException {
+        if (button.id == AUTOPICK_BUTTON_ID) {
+            // Asks for a flip rather than for a value, so the server's answer settles it whichever
+            // order two quick presses arrive in. The index names the compartment being changed.
+            PacketHandler.CHANNEL.sendToServer(
+                    new ToggleAutopickMessage(backpackContainer.activeIndex()));
+            return;
+        }
+        if (button.id == FILTER_MODE_BUTTON_ID) {
+            // Names the mode wanted rather than asking for the other one, for the opposite reason:
+            // this one is per compartment, and the compartment can change under a press.
+            FilterMode wanted = backpackContainer.filterMode() == FilterMode.WHITELIST
+                    ? FilterMode.BLACKLIST : FilterMode.WHITELIST;
+            PacketHandler.CHANNEL.sendToServer(
+                    new SetFilterModeMessage(backpackContainer.activeIndex(), wanted));
+            return;
+        }
         if (button.id != UPGRADE_BUTTON_ID) {
             super.actionPerformed(button);
             return;
@@ -166,6 +316,15 @@ public class GuiBackpack extends GuiContainer {
                         PositionedSoundRecord.getMasterRecord(SoundEvents.UI_BUTTON_CLICK, 1.0F));
                 PacketHandler.CHANNEL.sendToServer(new SelectViewMessage(requested));
             }
+            return;
+        }
+
+        // Only the left button. A marker cell is not a slot, so the right-click and drag gestures
+        // a slot answers to mean nothing here, and answering them anyway would put a stack down
+        // one item at a time onto something that cannot hold it.
+        int cell = mouseButton == 0 ? markerCellAt(mouseX, mouseY) : -1;
+        if (cell >= 0) {
+            clickMarkerCell(cell);
             return;
         }
 
@@ -259,6 +418,55 @@ public class GuiBackpack extends GuiContainer {
         return -1;
     }
 
+    /**
+     * Which cell of the filter grid the mouse is over, or -1.
+     *
+     * <p>Every cell counts, filled or not. An empty cell is where a new mark goes, so the grid is
+     * one target rather than a list of marks with dead space after it.
+     */
+    private int markerCellAt(int mouseX, int mouseY) {
+        if (backpackContainer.view() != BackpackView.AUTOPICK) {
+            return -1;
+        }
+        for (int cell = 0; cell < BackpackLayout.markerCellCount(); cell++) {
+            int left = guiLeft + BackpackLayout.markerCellX(cell);
+            int top = guiTop + BackpackLayout.markerCellY(cell);
+            if (mouseX >= left && mouseX < left + BackpackLayout.SLOT_SIZE
+                    && mouseY >= top && mouseY < top + BackpackLayout.SLOT_SIZE) {
+                return cell;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * What a click on the grid means: with something on the cursor, add it; with an empty hand on a
+     * mark, remove it.
+     *
+     * <p>One gesture for both, because both are the same idea. The item on the cursor is not put
+     * down and not taken away; the filter only ever reads it.
+     */
+    private void clickMarkerCell(int cell) {
+        List<ItemIdentity> marks = backpackContainer.marks();
+        boolean holding = !this.mc.player.inventory.getItemStack().isEmpty();
+        if (!holding && cell >= marks.size()) {
+            // An empty hand on an empty cell. Nothing to add and nothing to remove, so no request
+            // and no sound: a click that does nothing should not sound like one that did.
+            return;
+        }
+
+        this.mc.getSoundHandler().playSound(
+                PositionedSoundRecord.getMasterRecord(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        if (holding) {
+            // The server reads the cursor it already knows about, so the request names no item.
+            PacketHandler.CHANNEL.sendToServer(
+                    new MarkFilterMessage(backpackContainer.activeIndex()));
+            return;
+        }
+        PacketHandler.CHANNEL.sendToServer(
+                new UnmarkFilterMessage(backpackContainer.activeIndex(), marks.get(cell)));
+    }
+
     private int tabAt(int mouseX, int mouseY) {
         int count = backpackContainer.visibleCompartmentCount();
         int top = guiTop + BackpackLayout.tabY();
@@ -287,7 +495,7 @@ public class GuiBackpack extends GuiContainer {
         joinActiveTabToPanel();
 
         int y = guiTop + BackpackLayout.HEADER_HEIGHT;
-        y += backpackContainer.view() == BackpackView.UPGRADE ? drawUpgradeView(y) : drawItemGrid(y);
+        y += drawOpenView(y);
 
         drawPlayerBlock(y);
 
@@ -295,6 +503,39 @@ public class GuiBackpack extends GuiContainer {
         // repaints the full width. Drawn any earlier, this is painted over and the selected tab
         // looks exactly like the others.
         joinActiveViewTabToPanel();
+    }
+
+    /** @return how tall the open view was, which is where the player's own inventory begins */
+    private int drawOpenView(int top) {
+        switch (backpackContainer.view()) {
+            case UPGRADE:
+                return drawUpgradeView(top);
+            case AUTOPICK:
+                return drawAutopickView(top);
+            default:
+                return drawItemGrid(top);
+        }
+    }
+
+    /**
+     * The filter view: plain panel for the controls, then the grid of marker cells.
+     *
+     * <p>The cells are drawn as full rows of the panel, the same way the item grid is, so a marker
+     * cell has the bevel of every other cell in the game. They are cells rather than slots all the
+     * same: nothing in this view holds a stack.
+     *
+     * @return how tall the view was
+     */
+    private int drawAutopickView(int top) {
+        int height = BackpackLayout.contentHeight(BackpackView.AUTOPICK,
+                backpackContainer.activeTier());
+        drawPanelInterior(top, height);
+        for (int row = 0; row < BackpackLayout.MARKER_ROWS; row++) {
+            int cell = row * BackpackLayout.MARKER_COLUMNS;
+            drawPanelBand(guiTop + BackpackLayout.markerCellY(cell), ChestTexture.ROW_Y,
+                    BackpackLayout.SLOT_SIZE);
+        }
+        return height;
     }
 
     /** @return how tall the grid was */
@@ -538,13 +779,20 @@ public class GuiBackpack extends GuiContainer {
      * itself answers the question the view was opened to answer.
      */
     private ItemStack viewIcon(BackpackView view) {
-        if (view == BackpackView.ITEMS) {
-            return new ItemStack(Item.getItemFromBlock(Blocks.CHEST));
+        switch (view) {
+            case ITEMS:
+                return new ItemStack(Item.getItemFromBlock(Blocks.CHEST));
+            case AUTOPICK:
+                // The block that takes things in and sorts them onward, which is the nearest thing
+                // the game already has to what this view does.
+                return new ItemStack(Item.getItemFromBlock(Blocks.HOPPER));
+            default:
+                // The upgrade tab is not drawn at the top of the chain, so there is always a next
+                // tier to show here. For a locked compartment that is the Backpack Compartment,
+                // which is the whole point of the tab: it shows what opens this compartment before
+                // the player clicks it.
+                return requiredUpgrade();
         }
-        // The upgrade tab is not drawn at the top of the chain, so there is always a next tier to
-        // show here. For a locked compartment that is the Backpack Container, which is the whole
-        // point of the tab: it shows what opens this compartment before the player clicks it.
-        return requiredUpgrade();
     }
 
     private void drawTabs() {
@@ -572,8 +820,12 @@ public class GuiBackpack extends GuiContainer {
 
     @Override
     protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
-        fontRenderer.drawString(tierLabel(backpackContainer.activeTier()),
-                BackpackLayout.TITLE_LEFT, BackpackLayout.TITLE_TOP, 0x404040);
+        // Drawn with a shadow, unlike a vanilla container title. The rarity colours are all far too
+        // light to read on the panel on their own; the shadow is what the game itself uses to put
+        // bright text on a light surface, and it keeps the header the same colour as the item.
+        Tier shown = backpackContainer.activeTier();
+        fontRenderer.drawStringWithShadow(tierLabel(shown),
+                BackpackLayout.TITLE_LEFT, BackpackLayout.TITLE_TOP, TierRarity.colour(shown));
 
         int labelTop = BackpackLayout.tabY() + 5;
         int count = backpackContainer.visibleCompartmentCount();
@@ -588,7 +840,96 @@ public class GuiBackpack extends GuiContainer {
         if (backpackContainer.view() == BackpackView.UPGRADE) {
             drawUpgradeGhost();
         }
+        if (backpackContainer.view() == BackpackView.AUTOPICK) {
+            drawControlLabels();
+            drawMarks();
+        }
+    }
 
+    /**
+     * The words beside the two controls, which is where their state is written.
+     *
+     * <p>The buttons carry symbols, so neither of them can say whether it is on or which mode it
+     * is in. Putting that in text beside them keeps the buttons square in every language, which is
+     * why they became squares in the first place.
+     */
+    private void drawControlLabels() {
+        boolean on = backpackContainer.autopickEnabled();
+        String name = I18n.format("intrinsicbackpack.gui.autopick");
+        int labelX = BackpackLayout.controlLabelX(autopickGroupLeft);
+        int labelY = BackpackLayout.controlLabelY();
+
+        // The name in the dark grey vanilla writes a container's title in, and the state in green or
+        // red after it. Two draws rather than one string with a formatting code, because the codes
+        // are the colours meant for a tooltip's black background and neither is readable here.
+        int nameWidth = fontRenderer.getStringWidth(name + " ");
+        int stateRoom = Math.max(0, BackpackLayout.controlLabelWidth() - nameWidth);
+        fontRenderer.drawString(trimToWidth(name), labelX, labelY, 0x404040);
+        fontRenderer.drawString(fontRenderer.trimStringToWidth(autopickLabel(on), stateRoom),
+                labelX + nameWidth, labelY, on ? LABEL_ON : LABEL_OFF);
+
+        fontRenderer.drawString(trimToWidth(modeLabel(backpackContainer.filterMode())),
+                BackpackLayout.controlLabelX(filterGroupLeft), labelY, 0x404040);
+    }
+
+    /**
+     * Cuts a label to the room it has, rather than letting it run into whatever is beside it.
+     *
+     * <p>These strings are translated, and a translation can be any length. The tooltip on each
+     * button says the same thing with no width limit, so nothing is lost when this trims.
+     */
+    private String trimToWidth(String label) {
+        int room = BackpackLayout.controlLabelWidth();
+        return fontRenderer.getStringWidth(label) <= room
+                ? label : fontRenderer.trimStringToWidth(label, room);
+    }
+
+    /**
+     * Draws each marked type in its cell.
+     *
+     * <p>Tinted, because none of these is an item the player owns. A mark is a type: it has no
+     * count, and nothing here can be picked up, dragged, or taken out.
+     */
+    private void drawMarks() {
+        List<ItemIdentity> marks = backpackContainer.marks();
+        int drawn = Math.min(marks.size(), BackpackLayout.markerCellCount());
+
+        RenderHelper.enableGUIStandardItemLighting();
+        for (int cell = 0; cell < drawn; cell++) {
+            ItemStack shown = stackFor(marks.get(cell));
+            if (!shown.isEmpty()) {
+                this.itemRender.renderItemAndEffectIntoGUI(shown,
+                        BackpackLayout.markerCellX(cell) + 1, BackpackLayout.markerCellY(cell) + 1);
+            }
+        }
+        RenderHelper.disableStandardItemLighting();
+
+        GlStateManager.disableLighting();
+        GlStateManager.disableDepth();
+        // The colour mask leaves alpha alone, so this is a tint over the item rather than a hole
+        // punched through it.
+        GlStateManager.colorMask(true, true, true, false);
+        for (int cell = 0; cell < drawn; cell++) {
+            int x = BackpackLayout.markerCellX(cell) + 1;
+            int y = BackpackLayout.markerCellY(cell) + 1;
+            drawGradientRect(x, y, x + 16, y + 16, MARK_TINT, MARK_TINT);
+        }
+        GlStateManager.colorMask(true, true, true, true);
+        GlStateManager.enableLighting();
+        GlStateManager.enableDepth();
+    }
+
+    /**
+     * The item a mark names, or nothing when this client has no such item.
+     *
+     * <p>A filter can outlive the mod that supplied what it marks: a pack that drops a mod leaves
+     * every player's filters naming items that no longer exist. That cell is drawn empty rather
+     * than crashing the screen, and the mark itself is left alone, so putting the mod back brings
+     * the filter back exactly as it was.
+     */
+    private ItemStack stackFor(ItemIdentity identity) {
+        Item item = Item.getByNameOrId(identity.registryName());
+        return item == null ? ItemStack.EMPTY : new ItemStack(item);
     }
 
     @Override
@@ -600,7 +941,80 @@ public class GuiBackpack extends GuiContainer {
         drawViewTabTooltip(mouseX, mouseY);
         drawUpgradeGhostTooltip(mouseX, mouseY);
         drawUpgradeButtonTooltip(mouseX, mouseY);
+        drawFilterTooltips(mouseX, mouseY);
         this.renderHoveredToolTip(mouseX, mouseY);
+    }
+
+    /**
+     * Everything the filter view explains on hover.
+     *
+     * <p>This view is the one place in the mod where a click does something a player cannot guess
+     * from looking: the controls carry symbols, and a cell that holds nothing is still where a new
+     * mark goes. Each of those says what it is here rather than in text on the panel, which would
+     * have to be short enough to fit and would be read once and then be in the way forever.
+     */
+    private void drawFilterTooltips(int mouseX, int mouseY) {
+        if (backpackContainer.view() != BackpackView.AUTOPICK) {
+            return;
+        }
+
+        if (isOver(autopickButton, mouseX, mouseY)) {
+            boolean on = backpackContainer.autopickEnabled();
+            // The game's own green and red here. This one is drawn on a tooltip's dark background,
+            // where they read clearly; the panel needs the darker pair for the same two words.
+            drawHoveringText(lines(
+                    I18n.format("intrinsicbackpack.gui.autopick") + " "
+                            + (on ? TextFormatting.GREEN : TextFormatting.RED) + autopickLabel(on),
+                    TextFormatting.GRAY + I18n.format("intrinsicbackpack.gui.autopick.tip")),
+                    mouseX, mouseY);
+            return;
+        }
+
+        if (isOver(filterModeButton, mouseX, mouseY)) {
+            FilterMode mode = backpackContainer.filterMode();
+            drawHoveringText(lines(modeLabel(mode),
+                    TextFormatting.GRAY + I18n.format("intrinsicbackpack.filter.mode."
+                            + mode.name().toLowerCase(Locale.ROOT) + ".tip")),
+                    mouseX, mouseY);
+            return;
+        }
+
+        int cell = markerCellAt(mouseX, mouseY);
+        if (cell < 0) {
+            return;
+        }
+        List<ItemIdentity> marks = backpackContainer.marks();
+        if (cell >= marks.size()) {
+            // An empty cell is not nothing: it is where the next mark goes, and a player with an
+            // item on the cursor has no other way to learn that.
+            drawHoveringText(lines(TextFormatting.GRAY
+                    + I18n.format("intrinsicbackpack.filter.add")), mouseX, mouseY);
+            return;
+        }
+
+        ItemIdentity marked = marks.get(cell);
+        ItemStack shown = stackFor(marked);
+        // A mark whose item this client does not have still names something. Showing the registry
+        // name is what lets a player recognise a leftover from a mod their pack dropped, and
+        // remove it.
+        String name = shown.isEmpty() ? marked.registryName() : shown.getDisplayName();
+        drawHoveringText(lines(name,
+                TextFormatting.GRAY + I18n.format("intrinsicbackpack.filter.remove")),
+                mouseX, mouseY);
+    }
+
+    private static List<String> lines(String... text) {
+        List<String> lines = new ArrayList<String>(text.length);
+        for (String line : text) {
+            lines.add(line);
+        }
+        return lines;
+    }
+
+    private boolean isOver(GuiButton button, int mouseX, int mouseY) {
+        return button != null && button.visible
+                && mouseX >= button.x && mouseX < button.x + button.width
+                && mouseY >= button.y && mouseY < button.y + button.height;
     }
 
     /**
@@ -610,11 +1024,7 @@ public class GuiBackpack extends GuiContainer {
      * control in the mod that consumes an item.
      */
     private void drawUpgradeButtonTooltip(int mouseX, int mouseY) {
-        if (upgradeButton == null || !upgradeButton.visible) {
-            return;
-        }
-        if (mouseX >= upgradeButton.x && mouseX < upgradeButton.x + upgradeButton.width
-                && mouseY >= upgradeButton.y && mouseY < upgradeButton.y + upgradeButton.height) {
+        if (isOver(upgradeButton, mouseX, mouseY)) {
             drawHoveringText(I18n.format("intrinsicbackpack.gui.upgrade"), mouseX, mouseY);
         }
     }

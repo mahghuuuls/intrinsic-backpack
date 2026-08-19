@@ -52,6 +52,17 @@ public final class ItemIdentity {
         return path;
     }
 
+    /**
+     * The {@code namespace:path} form, which is what {@link #of(String)} reads back.
+     *
+     * <p>Named rather than left to {@link #toString()}, because this string is persisted. A
+     * debugging method is free to change how it reads; a saved filter is not, and pointing
+     * persistence at one would make a cosmetic edit silently drop every player's marks.
+     */
+    public String registryName() {
+        return namespace + ":" + path;
+    }
+
     @Override
     public boolean equals(Object other) {
         if (this == other) {
@@ -71,6 +82,6 @@ public final class ItemIdentity {
 
     @Override
     public String toString() {
-        return namespace + ":" + path;
+        return registryName();
     }
 }

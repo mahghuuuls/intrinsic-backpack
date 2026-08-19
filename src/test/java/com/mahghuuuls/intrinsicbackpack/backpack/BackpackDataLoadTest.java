@@ -86,18 +86,19 @@ class BackpackDataLoadTest {
     }
 
     @Test
-    void adoptingCarriesCompartmentsAndAutopickToTheReplacement() {
+    void adoptingCarriesCompartmentsAndEverythingOnThemToTheReplacement() {
         BackpackData original = empty();
-        original.setAutopickEnabled(true);
         Compartment first = original.ensureCompartments(3, index -> Tier.COMMON).get(0);
         first.raiseTier();
         first.filter().mark(COBBLESTONE);
+        first.setAutopickEnabled(true);
 
         BackpackData replacement = empty();
         replacement.ensureCompartments(3, index -> Tier.COMMON);
         replacement.adoptStateFrom(original);
 
-        assertTrue(replacement.isAutopickEnabled());
+        assertTrue(replacement.visibleCompartments(3).get(0).isAutopickEnabled(),
+                "a respawn must not switch off what the player had collecting");
         assertEquals(3, replacement.storedCompartmentCount());
         assertSame(first, replacement.visibleCompartments(3).get(0));
         assertEquals(Tier.UNCOMMON, replacement.visibleCompartments(3).get(0).tier());
@@ -132,14 +133,14 @@ class BackpackDataLoadTest {
     @Test
     void adoptingLeavesTheSourceUntouched() {
         BackpackData original = empty();
-        original.setAutopickEnabled(true);
         original.ensureCompartments(3, index -> Tier.COMMON);
+        original.visibleCompartments(3).get(0).setAutopickEnabled(true);
 
         BackpackData replacement = empty();
         replacement.adoptStateFrom(original);
 
         assertEquals(3, original.storedCompartmentCount());
-        assertTrue(original.isAutopickEnabled());
+        assertTrue(original.visibleCompartments(3).get(0).isAutopickEnabled());
     }
 
     @Test
@@ -152,12 +153,18 @@ class BackpackDataLoadTest {
 
     @Test
     void anAdoptedBackpackHasNotSilentlyEnabledAutopick() {
+        // The replacement entity arrives with its own fresh compartments, and they are discarded
+        // rather than merged. Were any of them kept, a player could respawn with a compartment
+        // collecting that they never switched on.
         BackpackData original = empty();
+        original.ensureCompartments(3, index -> Tier.COMMON);
         BackpackData replacement = empty();
-        replacement.setAutopickEnabled(true);
+        replacement.ensureCompartments(3, index -> Tier.COMMON);
+        replacement.visibleCompartments(3).get(0).setAutopickEnabled(true);
 
         replacement.adoptStateFrom(original);
 
-        assertFalse(replacement.isAutopickEnabled(), "the source's setting wins, not the replacement's");
+        assertFalse(replacement.visibleCompartments(3).get(0).isAutopickEnabled(),
+                "the source's compartments win, not the replacement's");
     }
 }

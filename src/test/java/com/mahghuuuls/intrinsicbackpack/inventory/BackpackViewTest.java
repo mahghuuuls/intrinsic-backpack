@@ -59,4 +59,29 @@ class BackpackViewTest {
         // on the wire; the open path has no room for it and depends on this.
         assertSame(BackpackView.ITEMS, BackpackView.values()[0]);
     }
+
+    @Test
+    void theFilterViewOwnsNoSlotsAtAll() {
+        // Its cells hold item types, not stacks. Were this anything but zero, the container would
+        // build slots the screen never draws, and a shift-click would move a stack into one of them
+        // where the player could not reach it.
+        for (Tier tier : Tier.values()) {
+            assertEquals(0, BackpackView.AUTOPICK.backpackSlotCount(tier),
+                    "the filter view holds no slots at " + tier);
+        }
+    }
+
+    @Test
+    void theFilterViewAppearsExactlyWhereTheCompartmentDoes() {
+        // A filter decides what a compartment claims, and one with nowhere to put anything claims
+        // nothing whatever its filter says. Tied to the same question the contents tab asks, so a
+        // locked compartment cannot end up offering a filter that could never do anything.
+        for (Tier tier : Tier.values()) {
+            assertEquals(BackpackView.ITEMS.isAvailableFor(tier),
+                    BackpackView.AUTOPICK.isAvailableFor(tier),
+                    "the filter view at " + tier);
+        }
+        assertTrue(BackpackView.AUTOPICK.isAvailableFor(Tier.EPIC),
+                "the top of the chain still filters, even with no upgrade left");
+    }
 }

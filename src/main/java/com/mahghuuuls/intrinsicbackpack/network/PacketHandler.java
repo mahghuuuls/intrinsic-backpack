@@ -10,6 +10,8 @@ import net.minecraftforge.fml.relauncher.Side;
  *
  * <p>Every client-to-server message is a request naming an intent and at most an index. None
  * carries a tier, a slot count, or an item, so there is no value for a modified client to forge.
+ * The one that carries a name, {@link UnmarkFilterMessage}, can only ever remove a mark from the
+ * player's own open compartment, and a name nothing marked removes nothing.
  */
 public final class PacketHandler {
 
@@ -30,7 +32,17 @@ public final class PacketHandler {
                 SelectViewMessage.class, nextId++, Side.SERVER);
         CHANNEL.registerMessage(ApplyUpgradeMessage.Handler.class,
                 ApplyUpgradeMessage.class, nextId++, Side.SERVER);
+        CHANNEL.registerMessage(ToggleAutopickMessage.Handler.class,
+                ToggleAutopickMessage.class, nextId++, Side.SERVER);
+        CHANNEL.registerMessage(SetFilterModeMessage.Handler.class,
+                SetFilterModeMessage.class, nextId++, Side.SERVER);
+        CHANNEL.registerMessage(MarkFilterMessage.Handler.class,
+                MarkFilterMessage.class, nextId++, Side.SERVER);
+        CHANNEL.registerMessage(UnmarkFilterMessage.Handler.class,
+                UnmarkFilterMessage.class, nextId++, Side.SERVER);
         CHANNEL.registerMessage(ShowCompartmentMessage.Handler.class,
                 ShowCompartmentMessage.class, nextId++, Side.CLIENT);
+        CHANNEL.registerMessage(FilterStateMessage.Handler.class,
+                FilterStateMessage.class, nextId++, Side.CLIENT);
     }
 }

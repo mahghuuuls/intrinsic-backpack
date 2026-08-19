@@ -19,7 +19,10 @@ public enum BackpackView {
     ITEMS,
 
     /** The upgrade slot, its button, and the name of the upgrade this compartment needs. */
-    UPGRADE;
+    UPGRADE,
+
+    /** Whether autopick is on, and which item types this compartment claims. */
+    AUTOPICK;
 
     /**
      * Whether this view has anything to show for a compartment at {@code tier}.
@@ -36,6 +39,10 @@ public enum BackpackView {
                 // A locked compartment has no slots, so its grid would be a panel with nothing in
                 // it. The tab is absent rather than empty: an empty grid invites a player to try to
                 // put something in it.
+                return tier.slotCount() > 0;
+            case AUTOPICK:
+                // A filter decides what a compartment claims, and one with nowhere to put anything
+                // claims nothing whatever the filter says. The tab appears when the compartment does.
                 return tier.slotCount() > 0;
             default:
                 return true;
@@ -66,7 +73,16 @@ public enum BackpackView {
      * builds. Asking the view means the two can never be worked out differently in two places.
      */
     public int backpackSlotCount(Tier tier) {
-        return this == UPGRADE ? 1 : tier.slotCount();
+        switch (this) {
+            case UPGRADE:
+                return 1;
+            case AUTOPICK:
+                // The marks are not items and never occupy a slot. Nothing at the front of this
+                // view belongs to the backpack, so a shift-click has nowhere to send anything.
+                return 0;
+            default:
+                return tier.slotCount();
+        }
     }
 
     /**

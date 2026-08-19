@@ -3,10 +3,14 @@ package com.mahghuuuls.intrinsicbackpack.inventory;
 import com.mahghuuuls.intrinsicbackpack.IntrinsicBackpackMod;
 import com.mahghuuuls.intrinsicbackpack.backpack.BackpackData;
 import com.mahghuuuls.intrinsicbackpack.backpack.Compartment;
+import com.mahghuuuls.intrinsicbackpack.backpack.CompartmentFilter;
+import com.mahghuuuls.intrinsicbackpack.backpack.FilterMode;
+import com.mahghuuuls.intrinsicbackpack.backpack.ItemIdentity;
 import com.mahghuuuls.intrinsicbackpack.backpack.Tier;
 import com.mahghuuuls.intrinsicbackpack.capability.Backpacks;
 import com.mahghuuuls.intrinsicbackpack.capability.ItemStackCompartmentStorage;
 import com.mahghuuuls.intrinsicbackpack.config.BackpackConfig;
+import com.mahghuuuls.intrinsicbackpack.item.ItemIdentities;
 import com.mahghuuuls.intrinsicbackpack.item.ModItems;
 import com.mahghuuuls.intrinsicbackpack.upgrade.UpgradeApplication;
 import com.mahghuuuls.intrinsicbackpack.upgrade.UpgradeResult;
@@ -20,6 +24,10 @@ import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
 
 import javax.annotation.Nullable;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * The open backpack, showing one compartment at a time.
@@ -51,6 +59,18 @@ public class BackpackContainer extends Container {
     /** What the client displays into. Null on the server, which uses the real storage. */
     @Nullable
     private ItemStackHandler clientView;
+
+    /**
+     * The filter as the client last heard it described. Meaningless on the server, which reads the
+     * real one, and never read there.
+     *
+     * <p>Held apart from the slots because a filter is not made of items. A mark is a type, not a
+     * stack: it has no count, it cannot be picked up, and the compartment holds no copy of it.
+     * Slots would have made every mark look like something a player owns and could take out.
+     */
+    private boolean clientAutopick;
+    private FilterMode clientMode = FilterMode.WHITELIST;
+    private List<ItemIdentity> clientMarks = Collections.emptyList();
 
     private int compartmentCount;
     private int activeIndex;
@@ -222,6 +242,171 @@ public class BackpackContainer extends Container {
     }
 
     /**
+     * Whether the compartment on display takes items as they are picked up.
+     *
+     * <p>Its own setting, like its filter. It sits beside the filter on the same view because the
+     * two are one decision: what this compartment collects, and whether it is collecting.
+     */
+    public boolean autopickEnabled() {
+        if (backpack == null) {
+            return clientAutopick;
+        }
+        Compartment active = activeCompartment();
+        return active != null && active.isAutopickEnabled();
+    }
+
+    /**
+     * How the compartment on display reads its marks: as the only things it wants, or as the only
+     * things it does not.
+     */
+    public FilterMode filterMode() {
+        if (backpack == null) {
+            return clientMode;
+        }
+        Compartment active = activeCompartment();
+        return active == null ? FilterMode.WHITELIST : active.filter().mode();
+    }
+
+    /**
+     * The types the compartment on display has marked, in the order they were marked.
+     *
+     * <p>A list rather than the filter's own set, because the screen draws them in cells and a
+     * player clicks one of those cells. Order is what makes a cell mean the same mark from one
+     * frame to the next.
+     */
+    public List<ItemIdentity> marks() {
+        if (backpack == null) {
+            return clientMarks;
+        }
+        Compartment active = activeCompartment();
+        return active == null ? Collections.<ItemIdentity>emptyList()
+                : new ArrayList<ItemIdentity>(active.filter().marked());
+    }
+
+    /**
+     * The compartment a filter request is allowed to touch, or null.
+     *
+     * <p>Three things have to hold: this is the server, the filter is the open view, and the index
+     * names the compartment already on display. The index is a confirmation rather than an
+     * instruction, exactly as it is for an upgrade. A request that arrives just after the player
+     * switched tabs must not land on the compartment they moved away from.
+     */
+    @Nullable
+    private Compartment compartmentForFilterRequest(int expectedIndex) {
+        if (backpack == null || view != BackpackView.AUTOPICK || expectedIndex != activeIndex) {
+            return null;
+        }
+        return activeCompartment();
+    }
+
+    /**
+     * Turns the displayed compartment's autopick on or off. Server-side only.
+     *
+     * <p>The index confirms which compartment, exactly as it does for the mode and the marks. This
+     * setting was once the backpack's, and a request for it carried no index at all; the owner
+     * found that a switch reading as one compartment's while changing every one of them is
+     * confusing, and it is now per compartment like everything else on the view.
+     *
+     * @return true when the setting changed
+     */
+    public boolean toggleAutopick(int expectedIndex) {
+        Compartment active = compartmentForFilterRequest(expectedIndex);
+        if (active == null) {
+            return false;
+        }
+        active.setAutopickEnabled(!active.isAutopickEnabled());
+        return true;
+    }
+
+    /**
+     * Switches the compartment on display between whitelist and blacklist. Server-side only.
+     *
+     * @return true when the mode actually changed
+     */
+    public boolean setFilterMode(int expectedIndex, FilterMode mode) {
+        Compartment active = compartmentForFilterRequest(expectedIndex);
+        if (active == null || mode == null || active.filter().mode() == mode) {
+            return false;
+        }
+        active.filter().setMode(mode);
+        return true;
+    }
+
+    /**
+     * Marks whatever the player is holding on the cursor. Server-side only.
+     *
+     * <p>The item is read, not taken: marking records a type and leaves the stack on the cursor
+     * where the player put it. Nothing here consumes anything, which is why the request can carry
+     * no item and the server has to trust none.
+     */
+    public MarkResult markFromCursor(int expectedIndex) {
+        if (backpack == null) {
+            return MarkResult.NOT_ON_DISPLAY;
+        }
+        if (view != BackpackView.AUTOPICK) {
+            return MarkResult.WRONG_VIEW;
+        }
+        Compartment active = compartmentForFilterRequest(expectedIndex);
+        if (active == null) {
+            return MarkResult.NOT_ON_DISPLAY;
+        }
+
+        ItemStack held = player.inventory.getItemStack();
+        if (held.isEmpty()) {
+            return MarkResult.NOTHING_HELD;
+        }
+        ItemIdentity identity = ItemIdentities.of(held);
+        if (identity == null) {
+            return MarkResult.UNIDENTIFIABLE;
+        }
+
+        CompartmentFilter filter = active.filter();
+        if (filter.isMarked(identity)) {
+            return MarkResult.ALREADY_MARKED;
+        }
+        if (filter.isFull()) {
+            return MarkResult.FILTER_FULL;
+        }
+        filter.mark(identity);
+        return MarkResult.MARKED;
+    }
+
+    /**
+     * Removes a marked type from the compartment on display. Server-side only.
+     *
+     * <p>Named by identity rather than by position in the grid. A player clearing a filter clicks
+     * several cells in a row and every removal shifts the ones after it, so by the time the second
+     * click arrives a position would name a mark the player never aimed at. A name removes what
+     * they clicked or nothing at all.
+     *
+     * @return true when a mark was removed
+     */
+    public boolean unmark(int expectedIndex, @Nullable ItemIdentity identity) {
+        Compartment active = compartmentForFilterRequest(expectedIndex);
+        if (active == null || identity == null) {
+            return false;
+        }
+        return active.filter().unmark(identity);
+    }
+
+    /**
+     * Applies the filter state the server sent. Client-side only.
+     *
+     * <p>Sent apart from the compartment's shape because the two change for different reasons. A
+     * mark changes nothing about the slots, and rebuilding them for it would throw away a drag the
+     * player is in the middle of.
+     */
+    public void applyFilterState(boolean autopick, FilterMode mode, List<ItemIdentity> marks) {
+        if (backpack != null) {
+            throw new IllegalStateException("The server container reads the real filter");
+        }
+        this.clientAutopick = autopick;
+        this.clientMode = mode == null ? FilterMode.WHITELIST : mode;
+        this.clientMarks = marks == null ? Collections.<ItemIdentity>emptyList()
+                : Collections.unmodifiableList(new ArrayList<ItemIdentity>(marks));
+    }
+
+    /**
      * Applies the shape the server sent: which compartment is shown, what tier it is, and how many
      * tabs exist. Client-side only.
      */
@@ -291,10 +476,13 @@ public class BackpackContainer extends Container {
                 addSlotToContainer(new CompartmentSlot(storage, index,
                         BackpackLayout.slotX(index), BackpackLayout.slotY(index)));
             }
-        } else {
+        } else if (view == BackpackView.UPGRADE) {
             addSlotToContainer(new UpgradeSlot(upgradePanel, UpgradeApplication.UPGRADE_SLOT,
                     BackpackLayout.upgradeSlotX(), BackpackLayout.upgradeSlotY()));
         }
+        // The filter view adds none of its own. Its cells hold types rather than stacks, so there
+        // is nothing for a slot to be: no stack to synchronize, nothing to pick up, and nothing a
+        // shift-click could move into them.
 
         InventoryPlayer inventory = player.inventory;
         int playerTop = BackpackLayout.playerInventoryTop(view, activeTier);

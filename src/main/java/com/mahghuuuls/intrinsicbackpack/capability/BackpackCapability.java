@@ -4,10 +4,13 @@ import com.mahghuuuls.intrinsicbackpack.IntrinsicBackpackMod;
 import com.mahghuuuls.intrinsicbackpack.backpack.BackpackData;
 import com.mahghuuuls.intrinsicbackpack.backpack.Compartment;
 import com.mahghuuuls.intrinsicbackpack.backpack.CompartmentStorage;
+import com.mahghuuuls.intrinsicbackpack.backpack.FilterMode;
+import com.mahghuuuls.intrinsicbackpack.backpack.ItemIdentity;
 import com.mahghuuuls.intrinsicbackpack.backpack.Tier;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
+import net.minecraft.nbt.NBTTagString;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.CapabilityInject;
@@ -28,10 +31,28 @@ import java.util.concurrent.Callable;
  */
 public final class BackpackCapability {
 
+    /**
+     * Autopick, written on each compartment.
+     *
+     * <p>It used to be one value on the backpack. A save from that version still has it there, and
+     * is read by {@link #LEGACY_TAG_BACKPACK_AUTOPICK} below.
+     */
     private static final String TAG_AUTOPICK = "autopick";
+
+    /**
+     * The backpack-wide autopick flag, as versions before per-compartment autopick wrote it.
+     *
+     * <p>Read and never written. A player who had autopick on keeps it on, on every compartment
+     * they had, which is what their backpack was doing before the upgrade. Dropping the value
+     * instead would have silently switched off a setting they had chosen, and the first they would
+     * know of it is items no longer arriving where they expected.
+     */
+    private static final String LEGACY_TAG_BACKPACK_AUTOPICK = "autopick";
     private static final String TAG_COMPARTMENTS = "compartments";
     private static final String TAG_TIER = "tier";
     private static final String TAG_ITEMS = "items";
+    private static final String TAG_FILTER_MODE = "filterMode";
+    private static final String TAG_MARKED = "marked";
 
     @CapabilityInject(BackpackData.class)
     public static Capability<BackpackData> BACKPACK = null;
@@ -54,7 +75,6 @@ public final class BackpackCapability {
 
     static NBTTagCompound write(BackpackData backpack) {
         NBTTagCompound root = new NBTTagCompound();
-        root.setBoolean(TAG_AUTOPICK, backpack.isAutopickEnabled());
 
         NBTTagList compartments = new NBTTagList();
         // Persistence iterates every stored compartment, never the visible subset. Writing only the
@@ -64,6 +84,14 @@ public final class BackpackCapability {
             NBTTagCompound entry = new NBTTagCompound();
             entry.setString(TAG_TIER, compartment.tier().name());
             entry.setTag(TAG_ITEMS, ((ItemStackCompartmentStorage) compartment.storage()).serializeNBT());
+            entry.setString(TAG_FILTER_MODE, compartment.filter().mode().name());
+            entry.setBoolean(TAG_AUTOPICK, compartment.isAutopickEnabled());
+
+            NBTTagList marked = new NBTTagList();
+            for (ItemIdentity identity : compartment.filter().marked()) {
+                marked.appendTag(new NBTTagString(identity.registryName()));
+            }
+            entry.setTag(TAG_MARKED, marked);
             compartments.appendTag(entry);
         }
         root.setTag(TAG_COMPARTMENTS, compartments);
@@ -107,14 +135,59 @@ public final class BackpackCapability {
                         index, ownerName, damaged);
                 storage = new ItemStackCompartmentStorage();
             }
-            restored.add(new Compartment(readTier(entry.getString(TAG_TIER), index, ownerName), storage));
+            Compartment compartment = new Compartment(
+                    readTier(entry.getString(TAG_TIER), index, ownerName), storage);
+            readFilter(entry, compartment, index, ownerName);
+            // A compartment written before autopick moved here has no value of its own, and takes
+            // the backpack-wide one the old version wrote. NBT answers false for a tag that is not
+            // there, so the two cases cannot be told apart by the value alone.
+            compartment.setAutopickEnabled(entry.hasKey(TAG_AUTOPICK)
+                    ? entry.getBoolean(TAG_AUTOPICK)
+                    : root.getBoolean(LEGACY_TAG_BACKPACK_AUTOPICK));
+            restored.add(compartment);
         }
 
-        BackpackData backpack = BackpackData.restored(BackpackCapability::newStorage, restored);
-        backpack.setAutopickEnabled(root.getBoolean(TAG_AUTOPICK));
-        return backpack;
+        return BackpackData.restored(BackpackCapability::newStorage, restored);
     }
 
+
+    /**
+     * Restores one compartment's filter, contained the same way its contents are.
+     *
+     * <p>A filter is a preference rather than property: a lost mark costs a player a click, where a
+     * failed load costs them their login. So a mode this version does not recognise, and a mark
+     * that is not a valid item name, are each dropped and reported rather than raised. Every
+     * unreadable mark is named, because "your filter changed" with no detail is not something a
+     * server owner can act on.
+     */
+    private static void readFilter(NBTTagCompound entry, Compartment compartment,
+                                   int index, String ownerName) {
+        String storedMode = entry.getString(TAG_FILTER_MODE);
+        FilterMode mode = FilterMode.byName(storedMode);
+        if (mode == null) {
+            if (!storedMode.isEmpty()) {
+                IntrinsicBackpackMod.LOGGER.error(
+                        "Compartment {} of {} had filter mode \"{}\", which this version does not "
+                                + "know. It was loaded as {}, which claims nothing.",
+                        index, ownerName, storedMode, FilterMode.WHITELIST);
+            }
+            mode = FilterMode.WHITELIST;
+        }
+        compartment.filter().setMode(mode);
+
+        NBTTagList marked = entry.getTagList(TAG_MARKED, 8);
+        for (int slot = 0; slot < marked.tagCount(); slot++) {
+            String name = marked.getStringTagAt(slot);
+            try {
+                compartment.filter().mark(ItemIdentity.of(name));
+            } catch (RuntimeException unreadable) {
+                IntrinsicBackpackMod.LOGGER.error(
+                        "Compartment {} of {} had an unreadable filter mark \"{}\", which was "
+                                + "dropped. The rest of its filter was kept.",
+                        index, ownerName, name, unreadable);
+            }
+        }
+    }
     /**
      * Reads a persisted tier name, falling back to Common when the name is unknown.
      *

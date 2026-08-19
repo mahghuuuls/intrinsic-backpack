@@ -1,5 +1,6 @@
 package com.mahghuuuls.intrinsicbackpack.inventory;
 
+import com.mahghuuuls.intrinsicbackpack.backpack.CompartmentFilter;
 import com.mahghuuuls.intrinsicbackpack.backpack.Tier;
 
 /**
@@ -92,6 +93,30 @@ public final class BackpackLayout {
     private static final int UPGRADE_VIEW_HEIGHT = 40;
 
     /**
+     * The autopick view: two controls on a row, then every mark the compartment holds.
+     *
+     * <p>The grid is exactly as big as a filter can get, which is why the number comes from the
+     * filter rather than being chosen here. Sized any smaller it would hide marks a player cannot
+     * then remove; sized larger it would draw cells nothing can ever fill.
+     */
+    public static final int MARKER_COLUMNS = COLUMNS;
+    public static final int MARKER_ROWS = CompartmentFilter.MAX_MARKS / MARKER_COLUMNS;
+
+    /** Both controls are square and the size of a slot, as the upgrade button is. */
+    public static final int CONTROL_SIZE = SLOT_SIZE;
+
+    /** Between a control and the word beside it. */
+    public static final int CONTROL_LABEL_GAP = 4;
+
+
+
+    /** Breathing room above the controls, between them and the grid, and below the grid. */
+    private static final int AUTOPICK_PADDING = 4;
+    private static final int AUTOPICK_CONTROL_GAP = 6;
+    private static final int AUTOPICK_VIEW_HEIGHT = AUTOPICK_PADDING + CONTROL_SIZE
+            + AUTOPICK_CONTROL_GAP + MARKER_ROWS * SLOT_SIZE + AUTOPICK_PADDING;
+
+    /**
      * Vanilla's player-inventory block: a gap, three rows, then the hotbar. Public because the
      * screen draws that block from the same number the layout reserves for it, and the same value
      * owned in two places is the way the two stop agreeing.
@@ -131,7 +156,81 @@ public final class BackpackLayout {
      * an Epic grid would be a screenful of empty panel around one slot.
      */
     public static int contentHeight(BackpackView view, Tier tier) {
-        return view == BackpackView.UPGRADE ? UPGRADE_VIEW_HEIGHT : rowsFor(tier) * SLOT_SIZE;
+        switch (view) {
+            case UPGRADE:
+                return UPGRADE_VIEW_HEIGHT;
+            case AUTOPICK:
+                return AUTOPICK_VIEW_HEIGHT;
+            default:
+                return rowsFor(tier) * SLOT_SIZE;
+        }
+    }
+
+    /** Top of the row the two autopick controls sit on. */
+    public static int controlTop() {
+        return HEADER_HEIGHT + AUTOPICK_PADDING;
+    }
+
+    /** How many controls share the row. */
+    public static final int CONTROL_COUNT = 2;
+
+    /** Between the two controls, so the row reads as two things rather than one long one. */
+    public static final int CONTROL_GROUP_GAP = 24;
+
+    /**
+     * Where the row of controls begins, given how wide the whole row turned out to be.
+     *
+     * <p>The pair is centred as a pair, with equal panel either side, rather than each control
+     * being centred in its own half. Half-centring leaves the row looking left-heavy whenever one
+     * label is much longer than the other, which is exactly the case here: "Autopick: Off" is half
+     * again the width of "Whitelist".
+     *
+     * <p>The screen supplies the width because it depends on how long the labels are in the
+     * language being played, and this class has no font to ask.
+     */
+    public static int controlRowLeft(int rowWidth) {
+        return (PANEL_WIDTH - rowWidth) / 2;
+    }
+
+    /** Where a control's label starts: past the button, with a gap. */
+    public static int controlLabelX(int buttonX) {
+        return buttonX + CONTROL_SIZE + CONTROL_LABEL_GAP;
+    }
+
+    /** A label's baseline, so a nine-pixel line sits centred against an eighteen-pixel button. */
+    public static int controlLabelY() {
+        return controlTop() + (CONTROL_SIZE - FONT_HEIGHT) / 2 + 1;
+    }
+
+    /**
+     * How wide a control's label may be before the row stops fitting the panel.
+     *
+     * <p>Derived from the room two controls, the gap between them, and a margin either side
+     * actually leave, so a language with very long labels loses the end of a word rather than
+     * pushing the row off the panel.
+     */
+    public static int controlLabelWidth() {
+        int room = PANEL_WIDTH - CONTROL_GROUP_GAP - 2 * GRID_LEFT
+                - CONTROL_COUNT * (CONTROL_SIZE + CONTROL_LABEL_GAP);
+        return room / CONTROL_COUNT;
+    }
+
+    private static int markerGridTop() {
+        return controlTop() + CONTROL_SIZE + AUTOPICK_CONTROL_GAP;
+    }
+
+    /** A marker cell holds no item, so this is the cell itself rather than an item area. */
+    public static int markerCellX(int cellIndex) {
+        return GRID_LEFT - 1 + (cellIndex % MARKER_COLUMNS) * SLOT_SIZE;
+    }
+
+    public static int markerCellY(int cellIndex) {
+        return markerGridTop() + (cellIndex / MARKER_COLUMNS) * SLOT_SIZE;
+    }
+
+    /** How many cells the grid draws, which is every mark a filter can hold. */
+    public static int markerCellCount() {
+        return MARKER_COLUMNS * MARKER_ROWS;
     }
 
     /** The slot holds an item, so this is the item area, one pixel inside the bevel drawn round it. */

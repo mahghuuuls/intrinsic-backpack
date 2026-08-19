@@ -98,4 +98,53 @@ class CompartmentFilterTest {
             assertFalse(filter.isMarked(DIAMOND));
         }
     }
+
+    @Test
+    void aFilterHoldsAsManyMarksAsTheScreenCanShowAndNoMore() {
+        CompartmentFilter filter = new CompartmentFilter();
+        for (int index = 0; index < CompartmentFilter.MAX_MARKS; index++) {
+            assertTrue(filter.mark(ItemIdentity.of("test:item" + index)),
+                    "mark " + index + " was refused before the filter was full");
+        }
+
+        assertTrue(filter.isFull());
+        assertFalse(filter.mark(ItemIdentity.of("test:one_too_many")),
+                "a full filter must refuse a new type");
+        assertEquals(CompartmentFilter.MAX_MARKS, filter.marked().size());
+        assertFalse(filter.isMarked(ItemIdentity.of("test:one_too_many")));
+    }
+
+    @Test
+    void aFullFilterStillAnswersForWhatItAlreadyHolds() {
+        // Marking something already marked is not an addition, so a full filter has no reason to
+        // refuse it. An earlier cap that checked size alone would have reported this as a failure
+        // and told the player their filter was full when nothing had been asked of it.
+        CompartmentFilter filter = new CompartmentFilter();
+        for (int index = 0; index < CompartmentFilter.MAX_MARKS; index++) {
+            filter.mark(ItemIdentity.of("test:item" + index));
+        }
+
+        assertFalse(filter.mark(ItemIdentity.of("test:item0")), "it was already there");
+        assertTrue(filter.isMarked(ItemIdentity.of("test:item0")), "and it must still be there");
+        assertEquals(CompartmentFilter.MAX_MARKS, filter.marked().size());
+    }
+
+    @Test
+    void removingAMarkMakesRoomForAnother() {
+        CompartmentFilter filter = new CompartmentFilter();
+        for (int index = 0; index < CompartmentFilter.MAX_MARKS; index++) {
+            filter.mark(ItemIdentity.of("test:item" + index));
+        }
+
+        assertTrue(filter.unmark(ItemIdentity.of("test:item0")));
+
+        assertFalse(filter.isFull(), "a filter one short of the cap is not full");
+        assertTrue(filter.mark(ItemIdentity.of("test:replacement")),
+                "the freed place must be usable, or a full filter would be permanent");
+    }
+
+    @Test
+    void anEmptyFilterIsNotFull() {
+        assertFalse(new CompartmentFilter().isFull());
+    }
 }

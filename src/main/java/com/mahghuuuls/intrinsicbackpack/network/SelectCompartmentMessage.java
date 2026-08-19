@@ -55,6 +55,9 @@ public class SelectCompartmentMessage implements IMessage {
                             container.activeIndex(), container.activeTier(),
                             container.visibleCompartmentCount(), container.view()), player);
                     player.sendAllContents(container, container.getInventory());
+                    // Each compartment has its own filter, so switching tab changes what the view
+                    // shows even though the view itself did not change.
+                    FilterStateMessage.sendTo(player, container);
                 }
             });
             return null;

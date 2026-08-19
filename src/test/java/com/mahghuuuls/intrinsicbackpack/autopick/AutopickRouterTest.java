@@ -2,6 +2,7 @@ package com.mahghuuuls.intrinsicbackpack.autopick;
 
 import com.mahghuuuls.intrinsicbackpack.backpack.Tier;
 import com.mahghuuuls.intrinsicbackpack.backpack.BackpackData;
+import com.mahghuuuls.intrinsicbackpack.backpack.Compartment;
 import com.mahghuuuls.intrinsicbackpack.backpack.FakeCompartmentStorage;
 import com.mahghuuuls.intrinsicbackpack.backpack.FilterMode;
 import com.mahghuuuls.intrinsicbackpack.backpack.ItemIdentity;
@@ -31,8 +32,14 @@ class AutopickRouterTest {
     }
 
     private static BackpackData autopickOn() {
-        BackpackData backpack = backpackWith(COUNT);
-        backpack.setAutopickEnabled(true);
+        return autopickOn(backpackWith(COUNT), COUNT);
+    }
+
+    /** Autopick is each compartment's own setting, so a test that wants it on says so everywhere. */
+    private static BackpackData autopickOn(BackpackData backpack, int configuredCount) {
+        for (Compartment compartment : backpack.visibleCompartments(configuredCount)) {
+            compartment.setAutopickEnabled(true);
+        }
         return backpack;
     }
 
@@ -42,14 +49,46 @@ class AutopickRouterTest {
 
     @Test
     void routingNeverChangesTheBackpack() {
+        // One compartment, with autopick on, so routing runs the whole way through rather than
+        // stopping at the first check. The configured count is higher than what exists, which is
+        // the case that would tempt a lazy implementation to create the rest.
         BackpackData backpack = new BackpackData(FakeCompartmentStorage::new);
-        backpack.setAutopickEnabled(true);
+        backpack.ensureCompartments(1, index -> Tier.COMMON);
+        autopickOn(backpack, 1);
 
         RouteDecision decision = AutopickRouter.route(backpack, 5, COBBLESTONE, false, ALWAYS_ROOM);
 
-        assertEquals(0, backpack.storedCompartmentCount(),
+        assertEquals(1, backpack.storedCompartmentCount(),
                 "routing runs on every pickup and must not create persisted state");
         assertEquals(RouteDecision.Rejection.NO_FILTER_MATCH, decision.rejection());
+    }
+
+    @Test
+    void aCompartmentWithAutopickOffIsPassedOver() {
+        // The point of the setting being each compartment's own: one collects while another, whose
+        // filter would claim the same item, is left alone.
+        BackpackData backpack = backpackWith(COUNT);
+        markOn(backpack, 0, COBBLESTONE);
+        markOn(backpack, 1, COBBLESTONE);
+        backpack.visibleCompartments(COUNT).get(1).setAutopickEnabled(true);
+
+        RouteDecision decision = AutopickRouter.route(backpack, COUNT, COBBLESTONE, false, ALWAYS_ROOM);
+
+        assertEquals(1, decision.compartmentIndex(),
+                "the first compartment claims it but is not collecting, so the second takes it");
+    }
+
+    @Test
+    void oneCompartmentCollectingIsEnoughForTheBackpackToBeListening() {
+        // The short circuit asks whether any compartment is collecting. Were it to ask whether all
+        // of them are, a single switch would silently disable every other compartment.
+        BackpackData backpack = backpackWith(COUNT);
+        markOn(backpack, 2, COBBLESTONE);
+        backpack.visibleCompartments(COUNT).get(2).setAutopickEnabled(true);
+
+        RouteDecision decision = AutopickRouter.route(backpack, COUNT, COBBLESTONE, false, ALWAYS_ROOM);
+
+        assertEquals(2, decision.compartmentIndex());
     }
 
     @Test
@@ -152,8 +191,8 @@ class AutopickRouterTest {
     @Test
     void hiddenCompartmentsAreNotConsidered() {
         BackpackData backpack = new BackpackData(FakeCompartmentStorage::new);
-        backpack.setAutopickEnabled(true);
         backpack.ensureCompartments(5, index -> Tier.COMMON);
+        autopickOn(backpack, 5);
         markOn(backpack, 4, COBBLESTONE);
 
         RouteDecision decision = AutopickRouter.route(backpack, COUNT, COBBLESTONE, false, ALWAYS_ROOM);

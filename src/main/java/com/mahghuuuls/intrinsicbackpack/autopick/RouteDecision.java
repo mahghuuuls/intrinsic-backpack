@@ -9,7 +9,7 @@ package com.mahghuuuls.intrinsicbackpack.autopick;
 public final class RouteDecision {
 
     public enum Rejection {
-        /** The player has autopick switched off. */
+        /** No compartment the player can see has autopick switched on. */
         AUTOPICK_DISABLED,
         /** The server configuration forbids storing this item. */
         ITEM_BLOCKED,

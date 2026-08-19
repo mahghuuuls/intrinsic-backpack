@@ -29,7 +29,6 @@ public final class BackpackData {
 
     private final List<Compartment> compartments = new ArrayList<Compartment>();
     private final Supplier<CompartmentStorage> storageFactory;
-    private boolean autopickEnabled;
 
     /**
      * @param storageFactory supplies storage for each compartment as it is created. The runtime
@@ -68,7 +67,7 @@ public final class BackpackData {
     }
 
     /**
-     * Replaces this backpack's compartments and autopick setting with another's.
+     * Replaces this backpack's compartments with another's.
      *
      * <p>This exists for one platform reason. Minecraft builds a replacement player entity when a
      * player respawns, and Forge does not carry capabilities across that swap. The replacement
@@ -93,16 +92,22 @@ public final class BackpackData {
         }
         compartments.clear();
         compartments.addAll(source.compartments);
-        this.autopickEnabled = source.autopickEnabled;
     }
 
-    /** Autopick is off until the player turns it on. */
-    public boolean isAutopickEnabled() {
-        return autopickEnabled;
-    }
-
-    public void setAutopickEnabled(boolean enabled) {
-        this.autopickEnabled = enabled;
+    /**
+     * Whether any compartment a player can currently see is taking pickups.
+     *
+     * <p>Asked so that a rejection can say the backpack was not listening at all, which is a
+     * different thing from every compartment having looked and declined. Nothing routes on this;
+     * each compartment answers for itself.
+     */
+    public boolean anyCompartmentAutopicking(int configuredCount) {
+        for (Compartment compartment : visibleCompartments(configuredCount)) {
+            if (compartment.isAutopickEnabled()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

@@ -87,9 +87,8 @@ public final class BackpackCommand extends CommandBase {
         List<Compartment> visible = backpack.visibleCompartments(configured);
         List<String> lines = new java.util.ArrayList<String>();
 
-        lines.add("Backpack of " + playerName + ": autopick "
-                + (backpack.isAutopickEnabled() ? "on" : "off")
-                + ", " + visible.size() + " compartment(s) shown of "
+        lines.add("Backpack of " + playerName + ": "
+                + visible.size() + " compartment(s) shown of "
                 + backpack.storedCompartmentCount() + " stored");
 
         for (int index = 0; index < visible.size(); index++) {
@@ -97,6 +96,7 @@ public final class BackpackCommand extends CommandBase {
             lines.add("  " + (index + 1) + ": " + compartment.tier().name().toLowerCase(Locale.ROOT)
                     + ", " + compartment.storage().usedSlots() + "/" + compartment.storage().slotCount()
                     + " slots used"
+                    + ", autopick " + (compartment.isAutopickEnabled() ? "on" : "off")
                     + ", filter " + compartment.filter().mode().name().toLowerCase(Locale.ROOT)
                     + " " + describeMarked(compartment)
                     + ", next upgrade " + describeNextUpgrade(compartment));
