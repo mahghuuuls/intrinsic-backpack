@@ -5,6 +5,7 @@ import net.minecraft.item.EnumRarity;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -61,5 +62,33 @@ class TierRarityTest {
             }
             assertTrue(TierRarity.of(tier) != null, tier + " has no rarity");
         }
+    }
+
+    @Test
+    void onlyTheColoursTooLightToReadOnThePanelGetAShadow() {
+        // The four rarity colours are all far too light against the panel and need one. The locked
+        // tier's grey does not: it is dark enough to read, and a shadow behind a dark colour does
+        // not lift it off the panel, it thickens every letter into its own outline. The owner saw
+        // that on "No Compartment" and it is the reason this method exists.
+        assertFalse(TierRarity.needsShadow(Tier.NONE),
+                "a dark label must not be shadowed as well");
+
+        for (Tier tier : Tier.values()) {
+            if (tier == Tier.NONE) {
+                continue;
+            }
+            assertTrue(TierRarity.needsShadow(tier),
+                    tier + " is too light to read on the panel without a shadow");
+        }
+    }
+
+    @Test
+    void theShadowIsDecidedByTheColourRatherThanByTheTier() {
+        // Derived, not listed. A tier whose colour changed later would otherwise keep an answer
+        // that was right for the colour it used to have.
+        assertEquals(TierRarity.needsShadow(Tier.COMMON), TierRarity.needsShadow(Tier.UNCOMMON),
+                "two light colours must be treated alike");
+        assertTrue(TierRarity.needsShadow(null) != TierRarity.needsShadow(Tier.EPIC),
+                "the colour used for no tier at all is the dark one, which needs no shadow");
     }
 }

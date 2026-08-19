@@ -817,12 +817,19 @@ public class GuiBackpack extends GuiContainer {
 
     @Override
     protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
-        // Drawn with a shadow, unlike a vanilla container title. The rarity colours are all far too
-        // light to read on the panel on their own; the shadow is what the game itself uses to put
-        // bright text on a light surface, and it keeps the header the same colour as the item.
+        // Shadowed only where the colour needs it. The rarity colours are all far too light to read
+        // on the panel on their own, and the shadow is what the game itself uses to put bright text
+        // on a light surface. The locked tier's grey is dark enough already, and a shadow behind it
+        // only thickens every letter into its own outline.
         Tier shown = backpackContainer.activeTier();
-        fontRenderer.drawStringWithShadow(tierLabel(shown),
-                BackpackLayout.TITLE_LEFT, BackpackLayout.TITLE_TOP, TierRarity.colour(shown));
+        String title = tierLabel(shown);
+        if (TierRarity.needsShadow(shown)) {
+            fontRenderer.drawStringWithShadow(title,
+                    BackpackLayout.TITLE_LEFT, BackpackLayout.TITLE_TOP, TierRarity.colour(shown));
+        } else {
+            fontRenderer.drawString(title,
+                    BackpackLayout.TITLE_LEFT, BackpackLayout.TITLE_TOP, TierRarity.colour(shown));
+        }
 
         int labelTop = BackpackLayout.tabY() + 5;
         int count = backpackContainer.visibleCompartmentCount();
