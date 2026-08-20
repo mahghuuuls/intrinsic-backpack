@@ -4,6 +4,7 @@ import com.mahghuuuls.intrinsicbackpack.backpack.ItemIdentity;
 import com.mahghuuuls.intrinsicbackpack.config.BlockedItemMatcher;
 import com.mahghuuuls.intrinsicbackpack.config.ConfigSnapshot;
 import com.mahghuuuls.intrinsicbackpack.item.ItemIdentities;
+import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.SlotItemHandler;
@@ -47,7 +48,19 @@ public class CompartmentSlot extends SlotItemHandler {
      * <p>Static and shared, so the slot, the shift-click path and the pickup path cannot come to
      * different answers about the same item.
      */
-    static boolean isBlocked(ItemStack stack) {
+    /**
+     * Whether the screen should show this slot refusing what the player is carrying.
+     *
+     * <p>A refusal that shows nothing is indistinguishable from a click the game did not register,
+     * and the player is left tapping the same slot wondering which it was. This is the question the
+     * screen asks before the click rather than after it, so the answer can be drawn on the slot
+     * while the item is still on the cursor.
+     */
+    public static boolean warnsAbout(Slot slot, ItemStack carried) {
+        return slot instanceof CompartmentSlot && isBlocked(carried);
+    }
+
+    public static boolean isBlocked(ItemStack stack) {
         BlockedItemMatcher blocked = ConfigSnapshot.current().blockedItems();
         if (blocked.isEmpty()) {
             // Asked first because it is the answer for nearly every server. Naming an item means

@@ -6,6 +6,7 @@ import com.mahghuuuls.intrinsicbackpack.backpack.Tier;
 import com.mahghuuuls.intrinsicbackpack.inventory.BackpackContainer;
 import com.mahghuuuls.intrinsicbackpack.inventory.BackpackLayout;
 import com.mahghuuuls.intrinsicbackpack.inventory.BackpackView;
+import com.mahghuuuls.intrinsicbackpack.inventory.CompartmentSlot;
 import com.mahghuuuls.intrinsicbackpack.item.ModItems;
 import com.mahghuuuls.intrinsicbackpack.item.TierRarity;
 import com.mahghuuuls.intrinsicbackpack.network.ApplyUpgradeMessage;
@@ -85,6 +86,13 @@ public class GuiBackpack extends GuiContainer {
      * read. These measure 4.6 and 5.4. The tooltip, which does have a dark background, uses the
      * vanilla colours; the two greens are the same idea in the two places it has to live.
      */
+    /**
+     * Red at half alpha, the same weight as vanilla's white hover highlight, so a refused slot
+     * reads as the ordinary highlight in a different colour rather than as something painted over
+     * the screen. The item underneath stays visible through it.
+     */
+    private static final int REFUSED_TINT = 0x80FF4040;
+
     private static final int LABEL_ON = 0x0F5F14;
     private static final int LABEL_OFF = 0x8B1A1A;
 
@@ -954,7 +962,35 @@ public class GuiBackpack extends GuiContainer {
         drawUpgradeGhostTooltip(mouseX, mouseY);
         drawUpgradeButtonTooltip(mouseX, mouseY);
         drawFilterTooltips(mouseX, mouseY);
+        drawRefusalWarning();
         this.renderHoveredToolTip(mouseX, mouseY);
+    }
+
+    /**
+     * Colours the slot under the cursor red when the compartment may not hold what is being carried.
+     *
+     * <p>Drawn over vanilla's own hover highlight, which is white and says only that the slot is
+     * there. This says the click will not work, before it is made. Without it a refusal looks
+     * exactly like a click the game missed, and the player keeps trying.
+     *
+     * <p>The alpha channel is masked off while drawing, as vanilla does for its highlight: the
+     * colour is meant to tint what is already on the screen rather than to replace it, and writing
+     * alpha here would punch a hole through the item underneath.
+     */
+    private void drawRefusalWarning() {
+        if (!CompartmentSlot.warnsAbout(getSlotUnderMouse(), mc.player.inventory.getItemStack())) {
+            return;
+        }
+        int left = guiLeft + getSlotUnderMouse().xPos;
+        int top = guiTop + getSlotUnderMouse().yPos;
+
+        GlStateManager.disableLighting();
+        GlStateManager.disableDepth();
+        GlStateManager.colorMask(true, true, true, false);
+        drawGradientRect(left, top, left + 16, top + 16, REFUSED_TINT, REFUSED_TINT);
+        GlStateManager.colorMask(true, true, true, true);
+        GlStateManager.enableLighting();
+        GlStateManager.enableDepth();
     }
 
     /**
