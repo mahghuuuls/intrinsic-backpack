@@ -51,4 +51,24 @@ class FilterRequestTest {
                     "a filter request must be refused while " + view + " is open");
         }
     }
+
+    @Test
+    void theSameRuleGuardsARequestThatBelongsToAnotherView() {
+        // The quick transfers ask this about the items view. They share the rule rather than
+        // carrying a second copy of it, because two copies would eventually disagree about what a
+        // modified client may reach.
+        assertTrue(FilterRequest.addressesTheOpenCompartment(BackpackView.ITEMS,
+                BackpackView.ITEMS, 1, 1));
+        assertFalse(FilterRequest.addressesTheOpenCompartment(BackpackView.ITEMS,
+                BackpackView.AUTOPICK, 1, 1), "a transfer must not be accepted from another view");
+        assertFalse(FilterRequest.addressesTheOpenCompartment(BackpackView.ITEMS,
+                BackpackView.ITEMS, 1, 2), "nor for a compartment that is not on display");
+    }
+
+    @Test
+    void aFilterRequestIsStillOnlyValidOnTheFilterView() {
+        // The shorter call is the filter's, and it must keep meaning what it meant.
+        assertTrue(FilterRequest.addressesTheOpenCompartment(BackpackView.AUTOPICK, 0, 0));
+        assertFalse(FilterRequest.addressesTheOpenCompartment(BackpackView.ITEMS, 0, 0));
+    }
 }

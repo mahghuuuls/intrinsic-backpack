@@ -32,3 +32,12 @@ intrinsicbackpack.filter.mode.blacklist.tip=This compartment takes everything ex
 intrinsicbackpack.filter.add=Click while holding an item to add it
 intrinsicbackpack.filter.remove=Click to remove
 intrinsicbackpack.filter.full=This filter already holds %s item types
+
+intrinsicbackpack.transfer.send_everything=Store everything
+intrinsicbackpack.transfer.send_everything.tip=Moves all you are carrying into this compartment
+intrinsicbackpack.transfer.send_matching=Top up
+intrinsicbackpack.transfer.send_matching.tip=Moves only the item types this compartment already holds
+intrinsicbackpack.transfer.take_everything=Take everything
+intrinsicbackpack.transfer.take_everything.tip=Moves all of this compartment into your inventory
+intrinsicbackpack.transfer.take_matching=Restock
+intrinsicbackpack.transfer.take_matching.tip=Moves only the item types you are already carrying

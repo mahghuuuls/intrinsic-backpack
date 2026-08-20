@@ -267,6 +267,46 @@ public final class BackpackLayout {
         return playerInventoryTop(view, tier) + 3 * SLOT_SIZE + 4;
     }
 
+    /**
+     * The quick-transfer buttons, in the panel either side of the player's inventory.
+     *
+     * <p>The player's inventory is nine wide and the compartment grid is thirteen, so the panel has
+     * a margin of empty grey down each side of the lower half. These buttons live there. It is the
+     * only space on this screen that was doing nothing, and putting them in it costs no height,
+     * which an Epic compartment has none of to spare.
+     */
+    public static final int TRANSFER_BUTTON_SIZE = 20;
+    private static final int TRANSFER_BUTTON_GAP = 4;
+    private static final int TRANSFER_MARGIN_WIDTH = PLAYER_BLOCK_LEFT - PANEL_EDGE;
+
+    /**
+     * Where a column of transfer buttons begins.
+     *
+     * @param rightSide the margin to the right of the player's inventory, which is the side that
+     *                  sends items into the compartment
+     */
+    public static int transferButtonX(boolean rightSide) {
+        int centred = PANEL_EDGE + (TRANSFER_MARGIN_WIDTH - TRANSFER_BUTTON_SIZE) / 2;
+        return rightSide ? PANEL_WIDTH - centred - TRANSFER_BUTTON_SIZE : centred;
+    }
+
+    /**
+     * Where one of the two buttons in a column sits.
+     *
+     * <p>Measured from the player's own inventory rather than from the panel, so the pair stays
+     * beside the rows it acts on however tall the compartment above it is.
+     *
+     * @param index 0 for the upper button, 1 for the lower
+     */
+    public static int transferButtonY(BackpackView view, Tier tier, int index) {
+        return playerInventoryTop(view, tier) + index * (TRANSFER_BUTTON_SIZE + TRANSFER_BUTTON_GAP);
+    }
+
+    /** How tall a column of two transfer buttons is, for checking it against the rows beside it. */
+    public static int transferColumnHeight() {
+        return 2 * TRANSFER_BUTTON_SIZE + TRANSFER_BUTTON_GAP;
+    }
+
     public static int screenWidth() {
         return PANEL_WIDTH;
     }

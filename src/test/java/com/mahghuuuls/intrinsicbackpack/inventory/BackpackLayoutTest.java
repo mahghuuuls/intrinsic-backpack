@@ -347,4 +347,47 @@ class BackpackLayoutTest {
                     "the filter view must not follow the tier's grid");
         }
     }
+
+    @Test
+    void theTransferButtonsFitTheMarginsBesideThePlayerInventory() {
+        // They live in the grey either side of the player's own slots. If they were wider than that
+        // margin they would sit on top of the slots they are meant to act on.
+        int left = BackpackLayout.transferButtonX(false);
+        int right = BackpackLayout.transferButtonX(true);
+
+        assertTrue(left >= BackpackLayout.PANEL_EDGE, "the left column starts inside the panel");
+        assertTrue(left + BackpackLayout.TRANSFER_BUTTON_SIZE <= BackpackLayout.PLAYER_BLOCK_LEFT,
+                "the left column runs into the player inventory");
+        assertTrue(right + BackpackLayout.TRANSFER_BUTTON_SIZE
+                <= BackpackLayout.PANEL_WIDTH - BackpackLayout.PANEL_EDGE,
+                "the right column runs off the panel");
+        assertEquals(left, BackpackLayout.PANEL_WIDTH - right - BackpackLayout.TRANSFER_BUTTON_SIZE,
+                "the two columns must sit symmetrically");
+    }
+
+    @Test
+    void theTransferButtonsStayBesideTheInventoryAtEveryTier() {
+        // Measured from the player's inventory rather than the panel, so a taller compartment moves
+        // them down with it rather than leaving them stranded against the grid.
+        for (Tier tier : Tier.values()) {
+            int top = BackpackLayout.transferButtonY(BackpackView.ITEMS, tier, 0);
+            int bottom = BackpackLayout.transferButtonY(BackpackView.ITEMS, tier, 1)
+                    + BackpackLayout.TRANSFER_BUTTON_SIZE;
+
+            assertEquals(BackpackLayout.playerInventoryTop(BackpackView.ITEMS, tier), top,
+                    "the first button must line up with the first inventory row at " + tier);
+            assertTrue(bottom <= BackpackLayout.hotbarTop(BackpackView.ITEMS, tier),
+                    "the column reaches into the hotbar at " + tier);
+        }
+    }
+
+    @Test
+    void theTwoTransferButtonsDoNotOverlapEachOther() {
+        int first = BackpackLayout.transferButtonY(BackpackView.ITEMS, Tier.COMMON, 0);
+        int second = BackpackLayout.transferButtonY(BackpackView.ITEMS, Tier.COMMON, 1);
+
+        assertTrue(first + BackpackLayout.TRANSFER_BUTTON_SIZE <= second, "the buttons overlap");
+        assertEquals(BackpackLayout.transferColumnHeight(),
+                second + BackpackLayout.TRANSFER_BUTTON_SIZE - first);
+    }
 }

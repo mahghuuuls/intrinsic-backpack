@@ -7,11 +7,13 @@ import com.mahghuuuls.intrinsicbackpack.inventory.BackpackContainer;
 import com.mahghuuuls.intrinsicbackpack.inventory.BackpackLayout;
 import com.mahghuuuls.intrinsicbackpack.inventory.BackpackView;
 import com.mahghuuuls.intrinsicbackpack.inventory.CompartmentSlot;
+import com.mahghuuuls.intrinsicbackpack.inventory.QuickTransferKind;
 import com.mahghuuuls.intrinsicbackpack.item.ModItems;
 import com.mahghuuuls.intrinsicbackpack.item.TierRarity;
 import com.mahghuuuls.intrinsicbackpack.network.ApplyUpgradeMessage;
 import com.mahghuuuls.intrinsicbackpack.network.MarkFilterMessage;
 import com.mahghuuuls.intrinsicbackpack.network.PacketHandler;
+import com.mahghuuuls.intrinsicbackpack.network.QuickTransferMessage;
 import com.mahghuuuls.intrinsicbackpack.network.SelectCompartmentMessage;
 import com.mahghuuuls.intrinsicbackpack.network.SelectViewMessage;
 import com.mahghuuuls.intrinsicbackpack.network.SetFilterModeMessage;
@@ -60,6 +62,12 @@ public class GuiBackpack extends GuiContainer {
     private static final int AUTOPICK_BUTTON_ID = 1;
     private static final int FILTER_MODE_BUTTON_ID = 2;
 
+    /**
+     * The four transfer buttons take the ids after those, and each one's id is its kind's ordinal
+     * offset from here, so a press needs no lookup table to say what was pressed.
+     */
+    private static final int TRANSFER_BUTTON_ID_BASE = 3;
+
     private static final ResourceLocation UPGRADE_ICON =
             new ResourceLocation("intrinsicbackpack", "textures/gui/upgrade_arrow.png");
     /**
@@ -72,6 +80,15 @@ public class GuiBackpack extends GuiContainer {
     /** The mod's own icon, shared with the button that opens the backpack from the inventory. */
     private static final ResourceLocation BACKPACK_ICON =
             new ResourceLocation("intrinsicbackpack", "textures/gui/backpack_button.png");
+
+    private static final ResourceLocation SEND_EVERYTHING_ICON =
+            new ResourceLocation("intrinsicbackpack", "textures/gui/transfer_send_everything.png");
+    private static final ResourceLocation SEND_MATCHING_ICON =
+            new ResourceLocation("intrinsicbackpack", "textures/gui/transfer_send_matching.png");
+    private static final ResourceLocation TAKE_EVERYTHING_ICON =
+            new ResourceLocation("intrinsicbackpack", "textures/gui/transfer_take_everything.png");
+    private static final ResourceLocation TAKE_MATCHING_ICON =
+            new ResourceLocation("intrinsicbackpack", "textures/gui/transfer_take_matching.png");
 
     private static final ResourceLocation AUTOPICK_ICON =
             new ResourceLocation("intrinsicbackpack", "textures/gui/autopick.png");
@@ -149,6 +166,17 @@ public class GuiBackpack extends GuiContainer {
         autopickButton = null;
         filterModeButton = null;
 
+        if (backpackContainer.view() == BackpackView.ITEMS) {
+            // Sending is on the right, taking is on the left, and up or down says which way the
+            // items go. The grid is above the player's own inventory, so the arrows point at the
+            // place the items are going to.
+            addTransferButton(QuickTransferKind.SEND_EVERYTHING, true, 0);
+            addTransferButton(QuickTransferKind.SEND_MATCHING, true, 1);
+            addTransferButton(QuickTransferKind.TAKE_EVERYTHING, false, 0);
+            addTransferButton(QuickTransferKind.TAKE_MATCHING, false, 1);
+            return;
+        }
+
         if (backpackContainer.view() == BackpackView.AUTOPICK) {
             // Measured against both states, so nothing shifts sideways when a label changes from
             // one word to a longer one under the player's cursor.
@@ -212,6 +240,58 @@ public class GuiBackpack extends GuiContainer {
                 ? FILTER_BLACKLIST_ICON : FILTER_WHITELIST_ICON;
     }
 
+    /**
+     * Says what each transfer button will do, in words.
+     *
+     * <p>An arrow says which way items go and a pale mark says "only what matches", which is as much
+     * as sixteen pixels can carry. What "matches" means is a sentence, and it belongs here.
+     */
+    private void drawTransferTooltips(int mouseX, int mouseY) {
+        if (backpackContainer.view() != BackpackView.ITEMS) {
+            return;
+        }
+        for (GuiButton button : this.buttonList) {
+            QuickTransferKind kind =
+                    QuickTransferKind.fromOrdinal(button.id - TRANSFER_BUTTON_ID_BASE);
+            if (kind == null || !isOver(button, mouseX, mouseY)) {
+                continue;
+            }
+            String key = "intrinsicbackpack.transfer." + kind.name().toLowerCase(Locale.ROOT);
+            drawHoveringText(lines(I18n.format(key),
+                    TextFormatting.GRAY + I18n.format(key + ".tip")), mouseX, mouseY);
+            return;
+        }
+    }
+
+    /**
+     * Adds one transfer button, and remembers nothing about it.
+     *
+     * <p>Its id carries which transfer it asks for, so a press is answered without a field per
+     * button. Nothing else on this screen needs to find these again: they have no state, and the
+     * next view change rebuilds the list from scratch.
+     */
+    private void addTransferButton(QuickTransferKind kind, boolean rightSide, int index) {
+        this.buttonList.add(new IconButton(TRANSFER_BUTTON_ID_BASE + kind.ordinal(),
+                guiLeft + BackpackLayout.transferButtonX(rightSide),
+                guiTop + BackpackLayout.transferButtonY(backpackContainer.view(),
+                        backpackContainer.activeTier(), index),
+                BackpackLayout.TRANSFER_BUTTON_SIZE, transferIcon(kind)));
+    }
+
+    /** Which arrow a transfer button carries: up for into the compartment, down for out of it. */
+    private static ResourceLocation transferIcon(QuickTransferKind kind) {
+        switch (kind) {
+            case SEND_EVERYTHING:
+                return SEND_EVERYTHING_ICON;
+            case SEND_MATCHING:
+                return SEND_MATCHING_ICON;
+            case TAKE_EVERYTHING:
+                return TAKE_EVERYTHING_ICON;
+            default:
+                return TAKE_MATCHING_ICON;
+        }
+    }
+
     /** The word for a control's state, as it is written on the panel. */
     private String autopickLabel(boolean enabled) {
         return I18n.format(enabled ? "intrinsicbackpack.gui.autopick.on"
@@ -260,6 +340,14 @@ public class GuiBackpack extends GuiContainer {
 
     @Override
     protected void actionPerformed(GuiButton button) throws IOException {
+        QuickTransferKind transfer = QuickTransferKind.fromOrdinal(button.id - TRANSFER_BUTTON_ID_BASE);
+        if (transfer != null && backpackContainer.view() == BackpackView.ITEMS) {
+            // The server moves the items. This says which button was pressed and which compartment
+            // was on screen when it was, and waits to be told what happened.
+            PacketHandler.CHANNEL.sendToServer(
+                    new QuickTransferMessage(transfer, backpackContainer.activeIndex()));
+            return;
+        }
         if (button.id == AUTOPICK_BUTTON_ID) {
             // Asks for a flip rather than for a value, so the server's answer settles it whichever
             // order two quick presses arrive in. The index names the compartment being changed.
@@ -984,6 +1072,7 @@ public class GuiBackpack extends GuiContainer {
         drawUpgradeGhostTooltip(mouseX, mouseY);
         drawUpgradeButtonTooltip(mouseX, mouseY);
         drawFilterTooltips(mouseX, mouseY);
+        drawTransferTooltips(mouseX, mouseY);
         drawRefusalWarning();
         this.renderHoveredToolTip(mouseX, mouseY);
     }

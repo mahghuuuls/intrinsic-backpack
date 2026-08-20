@@ -23,6 +23,8 @@ import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
+import net.minecraftforge.items.wrapper.PlayerMainInvWrapper;
+import net.minecraftforge.items.wrapper.PlayerMainInvWrapper;
 
 import javax.annotation.Nullable;
 
@@ -569,6 +571,46 @@ public class BackpackContainer extends Container {
             receiver.updateHeldItem();
         }
         return true;
+    }
+
+    /**
+     * Moves many stacks at once, in whichever direction the button asked for. Server-side only.
+     *
+     * <p>The index confirms the compartment, as every request on this screen does, and the view has
+     * to be the one with the grid in it. Both are checked against the same rule the filter requests
+     * use.
+     *
+     * <p>Sending items in respects the blocked list; taking them out does not, and must not. An item
+     * a server forbids might already be sitting in a compartment from before the rule existed, and
+     * refusing to let a player take it back out would strand it there for good.
+     *
+     * @return how many items moved, which is zero for a request that names the wrong compartment
+     */
+    public int applyQuickTransfer(@Nullable QuickTransferKind kind, int expectedIndex) {
+        if (backpack == null || kind == null
+                || !FilterRequest.addressesTheOpenCompartment(BackpackView.ITEMS, view, activeIndex,
+                        expectedIndex)) {
+            return 0;
+        }
+        Compartment active = activeCompartment();
+        if (active == null) {
+            return 0;
+        }
+
+        IItemHandler compartment = (ItemStackCompartmentStorage) active.storage();
+        IItemHandler inventory = new PlayerMainInvWrapper(player.inventory);
+
+        int moved = kind.intoCompartment()
+                ? QuickTransfer.move(inventory, compartment, kind.matchingOnly(),
+                        stack -> !CompartmentSlot.isBlocked(stack))
+                : QuickTransfer.move(compartment, inventory, kind.matchingOnly(), null);
+
+        if (moved > 0) {
+            // Both sides of the screen changed, and several slots of each. The client is told
+            // rather than left to work out what a button press did.
+            detectAndSendChanges();
+        }
+        return moved;
     }
 
     @Override

@@ -40,6 +40,8 @@ public final class PacketHandler {
                 MarkFilterMessage.class, nextId++, Side.SERVER);
         CHANNEL.registerMessage(UnmarkFilterMessage.Handler.class,
                 UnmarkFilterMessage.class, nextId++, Side.SERVER);
+        CHANNEL.registerMessage(QuickTransferMessage.Handler.class,
+                QuickTransferMessage.class, nextId++, Side.SERVER);
         CHANNEL.registerMessage(ShowCompartmentMessage.Handler.class,
                 ShowCompartmentMessage.class, nextId++, Side.CLIENT);
         CHANNEL.registerMessage(FilterStateMessage.Handler.class,

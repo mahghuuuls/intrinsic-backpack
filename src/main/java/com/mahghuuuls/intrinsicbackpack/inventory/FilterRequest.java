@@ -27,6 +27,22 @@ public final class FilterRequest {
      */
     public static boolean addressesTheOpenCompartment(BackpackView openView, int activeIndex,
                                                       int requestedIndex) {
-        return openView == BackpackView.AUTOPICK && requestedIndex == activeIndex;
+        return addressesTheOpenCompartment(BackpackView.AUTOPICK, openView, activeIndex,
+                requestedIndex);
+    }
+
+    /**
+     * The same rule, for a request that belongs to some other view.
+     *
+     * <p>The quick transfers ask this about the items view. Sharing the rule rather than writing a
+     * second one is the point: this is what stands between a modified client and a compartment the
+     * player is not looking at, and two copies of it would eventually disagree.
+     *
+     * @param requiredView the view a request of this kind is only valid in
+     */
+    public static boolean addressesTheOpenCompartment(BackpackView requiredView,
+                                                      BackpackView openView, int activeIndex,
+                                                      int requestedIndex) {
+        return openView == requiredView && requestedIndex == activeIndex;
     }
 }
