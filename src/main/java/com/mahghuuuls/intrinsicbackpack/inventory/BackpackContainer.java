@@ -10,14 +10,10 @@ import com.mahghuuuls.intrinsicbackpack.backpack.Tier;
 import com.mahghuuuls.intrinsicbackpack.capability.Backpacks;
 import com.mahghuuuls.intrinsicbackpack.capability.ItemStackCompartmentStorage;
 import com.mahghuuuls.intrinsicbackpack.config.BackpackConfig;
-import com.mahghuuuls.intrinsicbackpack.integration.invtweaks.ContainerSections;
 import com.mahghuuuls.intrinsicbackpack.item.ItemIdentities;
 import com.mahghuuuls.intrinsicbackpack.item.ModItems;
 import com.mahghuuuls.intrinsicbackpack.upgrade.UpgradeApplication;
 import com.mahghuuuls.intrinsicbackpack.upgrade.UpgradeResult;
-import invtweaks.api.container.ChestContainer;
-import invtweaks.api.container.ContainerSection;
-import invtweaks.api.container.ContainerSectionCallback;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.entity.player.InventoryPlayer;
@@ -29,9 +25,6 @@ import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
 
 import javax.annotation.Nullable;
-
-import java.util.List;
-import java.util.Map;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -53,15 +46,6 @@ import java.util.List;
  * would have given the two sides different slot counts, and a slot index means nothing if the two
  * sides disagree about it.
  */
-/*
- * The Inventory Tweaks annotations below are the whole of that integration. They are read
- * reflectively when Inventory Tweaks is installed and are inert when it is not, so this mod never
- * refers to one of its classes and never declares it as a dependency.
- *
- * The row size is the compartment grid's width, not vanilla's nine. A sort told the wrong width
- * would lay items out against rows that do not exist.
- */
-@ChestContainer(rowSize = BackpackLayout.COLUMNS)
 public class BackpackContainer extends Container {
 
     /** The player's own inventory is nine wide, whatever the compartment grid is. */
@@ -585,18 +569,6 @@ public class BackpackContainer extends Container {
             receiver.updateHeldItem();
         }
         return true;
-    }
-
-    /**
-     * Tells a sorting mod which slots it may rearrange.
-     *
-     * <p>Only the compartment on display has slots in this container, so a sort can only ever reach
-     * what the player is looking at. The views that show no storage report no sortable section at
-     * all, which is the honest answer: there is nothing there to sort.
-     */
-    @ContainerSectionCallback
-    public Map<ContainerSection, List<Slot>> containerSections() {
-        return ContainerSections.of(inventorySlots, backpackSlots);
     }
 
     @Override
