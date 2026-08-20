@@ -3,8 +3,8 @@ package com.mahghuuuls.intrinsicbackpack.client;
 import com.mahghuuuls.intrinsicbackpack.Tags;
 import com.mahghuuuls.intrinsicbackpack.network.OpenBackpackMessage;
 import com.mahghuuuls.intrinsicbackpack.network.PacketHandler;
-import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.inventory.GuiInventory;
+import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -19,9 +19,12 @@ import net.minecraftforge.fml.relauncher.Side;
 @Mod.EventBusSubscriber(modid = Tags.MOD_ID, value = Side.CLIENT)
 public final class InventoryButtonHandler {
 
+    private static final ResourceLocation ICON =
+            new ResourceLocation("intrinsicbackpack", "textures/gui/backpack_button.png");
+
     private static final int BUTTON_ID = 0x1B9C0;
-    private static final int WIDTH = 20;
-    private static final int HEIGHT = 20;
+    /** Square, like every other icon button in this mod. */
+    private static final int SIZE = 20;
 
     private InventoryButtonHandler() {
     }
@@ -36,7 +39,9 @@ public final class InventoryButtonHandler {
         GuiInventory inventory = (GuiInventory) event.getGui();
         int left = inventory.getGuiLeft() + inventory.getXSize() + 4;
         int top = inventory.getGuiTop() + 8;
-        event.getButtonList().add(new GuiButton(BUTTON_ID, left, top, WIDTH, HEIGHT, "B"));
+        // The backpack itself, rather than a letter. This button sits on a screen the player opens
+        // constantly, in a pack full of other buttons, and a picture is what they will find it by.
+        event.getButtonList().add(new IconButton(BUTTON_ID, left, top, SIZE, ICON));
     }
 
     @SubscribeEvent
