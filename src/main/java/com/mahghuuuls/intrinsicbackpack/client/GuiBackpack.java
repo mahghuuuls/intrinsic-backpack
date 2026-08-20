@@ -69,6 +69,10 @@ public class GuiBackpack extends GuiContainer {
      * reading its marks as a blacklist. A player takes that in at a glance, before reading the word
      * beside it, and it is the same answer the word gives rather than a second one.
      */
+    /** The mod's own icon, shared with the button that opens the backpack from the inventory. */
+    private static final ResourceLocation BACKPACK_ICON =
+            new ResourceLocation("intrinsicbackpack", "textures/gui/backpack_button.png");
+
     private static final ResourceLocation AUTOPICK_ICON =
             new ResourceLocation("intrinsicbackpack", "textures/gui/autopick.png");
     private static final ResourceLocation AUTOPICK_ON_ICON =
@@ -754,9 +758,13 @@ public class GuiBackpack extends GuiContainer {
         if (position < 0) {
             return;
         }
-        drawFlatSlices(guiLeft, guiTop + BackpackLayout.viewTabY(position) + ChestTexture.BORDER,
+        // Measured from the corner rather than the border. A tab's corners are chamfered, so the
+        // three rows a border occupies include one the corner cuts away diagonally; painting the
+        // panel's border out across that row left a single flat pixel poking past the tab, which is
+        // exactly what a player notices on an otherwise clean edge.
+        drawFlatSlices(guiLeft, guiTop + BackpackLayout.viewTabY(position) + ChestTexture.CORNER,
                 ChestTexture.FLAT_X, ChestTexture.BORDER,
-                BackpackLayout.VIEW_TAB_HEIGHT - 2 * ChestTexture.BORDER);
+                BackpackLayout.VIEW_TAB_HEIGHT - 2 * ChestTexture.CORNER);
     }
 
     /** Draws each view tab's icon, on top of the tabs themselves. */
@@ -767,12 +775,25 @@ public class GuiBackpack extends GuiContainer {
             if (!candidate.isAvailableFor(backpackContainer.activeTier())) {
                 continue;
             }
-            ItemStack icon = viewIcon(candidate);
             boolean active = candidate == backpackContainer.view();
+            int iconLeft = guiLeft + BackpackLayout.viewTabDrawX(active) + 4;
+            int iconTop = guiTop + BackpackLayout.viewTabY(position) + 3;
+
+            if (candidate == BackpackView.ITEMS) {
+                // The mod's own backpack rather than a borrowed chest. This tab is the backpack
+                // itself, and the same drawing already names it on the inventory screen.
+                RenderHelper.disableStandardItemLighting();
+                mc.getTextureManager().bindTexture(BACKPACK_ICON);
+                GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+                drawModalRectWithCustomSizedTexture(iconLeft, iconTop, 0, 0, 16, 16, 16, 16);
+                RenderHelper.enableGUIStandardItemLighting();
+                position++;
+                continue;
+            }
+
+            ItemStack icon = viewIcon(candidate);
             if (!icon.isEmpty()) {
-                this.itemRender.renderItemAndEffectIntoGUI(icon,
-                        guiLeft + BackpackLayout.viewTabDrawX(active) + 4,
-                        guiTop + BackpackLayout.viewTabY(position) + 3);
+                this.itemRender.renderItemAndEffectIntoGUI(icon, iconLeft, iconTop);
             }
             position++;
         }
@@ -786,7 +807,8 @@ public class GuiBackpack extends GuiContainer {
     private ItemStack viewIcon(BackpackView view) {
         switch (view) {
             case ITEMS:
-                return new ItemStack(Item.getItemFromBlock(Blocks.CHEST));
+                // Drawn from a texture rather than an item, so this is never asked.
+                return ItemStack.EMPTY;
             case AUTOPICK:
                 // The block that takes things in and sorts them onward, which is the nearest thing
                 // the game already has to what this view does.
