@@ -1,6 +1,7 @@
 package com.mahghuuuls.intrinsicbackpack.inventory;
 
 import com.mahghuuuls.intrinsicbackpack.backpack.ItemIdentity;
+import com.mahghuuuls.intrinsicbackpack.config.BlockedItemMatcher;
 import com.mahghuuuls.intrinsicbackpack.config.ConfigSnapshot;
 import com.mahghuuuls.intrinsicbackpack.item.ItemIdentities;
 import net.minecraft.item.ItemStack;
@@ -47,7 +48,14 @@ public class CompartmentSlot extends SlotItemHandler {
      * different answers about the same item.
      */
     static boolean isBlocked(ItemStack stack) {
+        BlockedItemMatcher blocked = ConfigSnapshot.current().blockedItems();
+        if (blocked.isEmpty()) {
+            // Asked first because it is the answer for nearly every server. Naming an item means
+            // allocating an identity and reading the stack's registry name, and this runs on every
+            // click and on every mouse movement during a drag.
+            return false;
+        }
         ItemIdentity identity = ItemIdentities.of(stack);
-        return identity != null && ConfigSnapshot.current().blockedItems().isBlocked(identity);
+        return identity != null && blocked.isBlocked(identity);
     }
 }

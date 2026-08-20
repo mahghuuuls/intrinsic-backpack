@@ -97,6 +97,30 @@ class BlockedItemMatcherTest {
     }
 
     @Test
+    void aStarInsideTheModNameIsRefusedEvenWhenTheItemNameIsAWholeStar() {
+        // The star in the path used to be read first, so anything at all was accepted as a mod
+        // name. It was stored as a namespace no item can have, and matched nothing while looking
+        // like a rule that works, which is the one outcome this class is written to prevent.
+        BlockedItemMatcher blocked = matcher("exam*mod:*", "min*:*");
+
+        assertEquals(2, blocked.malformedEntries().size(), blocked.malformedEntries().toString());
+        assertTrue(blocked.wildcardNamespaces().isEmpty());
+        assertFalse(blocked.isBlocked(ItemIdentity.of("examplemod:machine")));
+        assertFalse(blocked.isBlocked(ItemIdentity.of("minecraft:bedrock")));
+    }
+
+    @Test
+    void everythingIsNotSomethingAnOwnerCanBlockWithAStar() {
+        // An owner writing this means "block everything". It is not supported, and it must be said
+        // so rather than accepted and then quietly matched against nothing.
+        BlockedItemMatcher blocked = matcher("*:*");
+
+        assertEquals(1, blocked.malformedEntries().size());
+        assertTrue(blocked.isEmpty());
+        assertFalse(blocked.isBlocked(ItemIdentity.of("minecraft:bedrock")));
+    }
+
+    @Test
     void namesAreReadWithoutRegardToCase() {
         // A registry name is always lower case, and an owner who typed a capital meant the item
         // they typed rather than nothing at all.

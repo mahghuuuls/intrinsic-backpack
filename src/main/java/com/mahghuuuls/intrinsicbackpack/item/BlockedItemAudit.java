@@ -32,7 +32,9 @@ public final class BlockedItemAudit {
      */
     public static List<String> problems(BlockedItemMatcher matcher) {
         List<String> problems = new ArrayList<String>();
-        if (matcher == null) {
+        if (matcher == null || (matcher.isEmpty() && matcher.malformedEntries().isEmpty())) {
+            // Nothing configured, which is what nearly every server runs. Walking the item registry
+            // to say so would be a startup cost paid for no answer.
             return problems;
         }
 
@@ -50,6 +52,9 @@ public final class BlockedItemAudit {
             }
         }
 
+        if (matcher.wildcardNamespaces().isEmpty()) {
+            return problems;
+        }
         Set<String> installed = installedNamespaces();
         for (String namespace : matcher.wildcardNamespaces()) {
             if (!installed.contains(namespace)) {

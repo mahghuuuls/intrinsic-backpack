@@ -79,13 +79,19 @@ public final class BlockedItemMatcher {
 
             String namespace = entry.substring(0, separator);
             String path = entry.substring(separator + 1);
+            // Only the whole-mod wildcard is supported, and the namespace is checked first: a star
+            // inside the mod name is as unsupported as one inside the item name, and "*:*" is not a
+            // way to block everything. Any of them would be stored as a namespace no item can have
+            // and would match nothing at all, which looks exactly like a rule that is working.
+            if (namespace.indexOf('*') >= 0) {
+                malformed.add(raw);
+                continue;
+            }
             if ("*".equals(path)) {
                 wildcards.add(namespace);
                 continue;
             }
-            if (namespace.indexOf('*') >= 0 || path.indexOf('*') >= 0) {
-                // Only the whole-mod wildcard is supported. A partial one would silently match
-                // nothing, which looks exactly like a rule that is working.
+            if (path.indexOf('*') >= 0) {
                 malformed.add(raw);
                 continue;
             }
@@ -105,7 +111,7 @@ public final class BlockedItemMatcher {
      * asked on the pickup path, for every item every player picks up.
      */
     public boolean isBlocked(ItemIdentity identity) {
-        if (identity == null) {
+        if (identity == null || isEmpty()) {
             return false;
         }
         return wildcardNamespaces.contains(identity.namespace()) || exact.contains(identity);

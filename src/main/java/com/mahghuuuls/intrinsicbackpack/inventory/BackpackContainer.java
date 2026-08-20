@@ -524,7 +524,51 @@ public class BackpackContainer extends Container {
         if (slotId >= inventorySlots.size()) {
             return ItemStack.EMPTY;
         }
+        if (slotId < 0 && clickType == ClickType.SWAP) {
+            // A hotbar swap names the slot it swaps with, so a negative one names nothing. Vanilla
+            // reads the list without checking, and a crafted packet would throw out of the network
+            // handler rather than being ignored.
+            return ItemStack.EMPTY;
+        }
+        if (slotId >= 0 && refusesBlockedClick(inventorySlots.get(slotId), playerIn)) {
+            return ItemStack.EMPTY;
+        }
         return super.slotClick(slotId, dragType, clickType, playerIn);
+    }
+
+    /**
+     * Stops a click that offers a blocked item to a compartment before vanilla can interpret it.
+     *
+     * <p>Refusing through the slot alone is not enough, for two separate reasons.
+     *
+     * <p>The first is what vanilla does when a slot says no. Its click handling falls through to a
+     * branch that stacks the two together the other way round: the stored items jump onto the
+     * cursor and the compartment slot is emptied. A player topping up a stack of something that was
+     * blocked after they stored it would empty the slot in one click and be unable to put any of it
+     * back. Nothing is destroyed, but nothing about that is what they asked for.
+     *
+     * <p>The second is worse and is why this is a refusal of the whole click rather than a tidier
+     * fallback. The client keeps its own copy of this rule, read from its own configuration file,
+     * and a client whose file says the item is allowed will store it on screen while the server
+     * refuses. The server only corrects a client whose click produced a different answer, and in
+     * this case both sides answer the same while holding different items; the correction never
+     * comes. The player watches the item go into the backpack, and the server, still holding it on
+     * the cursor, drops it at their feet when the screen closes. So the server says so out loud
+     * here: nothing moves, and both the container and the held item are sent again.
+     */
+    private boolean refusesBlockedClick(Slot clicked, EntityPlayer playerIn) {
+        if (!(clicked instanceof CompartmentSlot)
+                || !CompartmentSlot.isBlocked(playerIn.inventory.getItemStack())) {
+            return false;
+        }
+        if (playerIn instanceof EntityPlayerMP) {
+            // Sent from here, before the click returns. The check that suppresses a correction runs
+            // after that, on the two sides agreeing about what the click returned.
+            EntityPlayerMP receiver = (EntityPlayerMP) playerIn;
+            receiver.sendAllContents(this, getInventory());
+            receiver.updateHeldItem();
+        }
+        return true;
     }
 
     @Override

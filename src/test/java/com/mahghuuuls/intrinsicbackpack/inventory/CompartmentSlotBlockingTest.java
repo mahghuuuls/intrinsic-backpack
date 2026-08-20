@@ -9,6 +9,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraftforge.items.ItemStackHandler;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -28,6 +29,17 @@ class CompartmentSlotBlockingTest {
     @BeforeAll
     static void bootstrapMinecraft() {
         Bootstrap.register();
+    }
+
+    /**
+     * The configuration is static and shared by the whole run, so this class both sets it to a
+     * known state before each test and puts it back afterwards. Restoring alone would leave these
+     * tests reading whatever ran before them.
+     */
+    @BeforeEach
+    void startFromTheShippedConfiguration() {
+        BackpackConfig.blockedItems = new String[0];
+        ConfigSnapshot.refresh();
     }
 
     @AfterEach
@@ -83,11 +95,11 @@ class CompartmentSlotBlockingTest {
 
     @Test
     void anEmptyStackNamesNothingAndIsNotBlocked() {
+        // Asked because the same question is put to a click that is carrying nothing. A blocked
+        // answer there would refuse a click that was only going to take something out.
         block("minecraft:*");
 
-        assertFalse(CompartmentSlot.isBlocked(ItemStack.EMPTY),
-                "an empty stack names no item, and treating it as blocked would refuse the slot "
-                        + "being emptied");
+        assertFalse(CompartmentSlot.isBlocked(ItemStack.EMPTY));
     }
 
     @Test
@@ -103,7 +115,8 @@ class CompartmentSlotBlockingTest {
 
         assertFalse(slot.isItemValid(new ItemStack(Items.DIAMOND)), "it cannot go back in");
         assertTrue(slot.canTakeStack(null), "and it must still come out");
-        assertEquals(5, storage.getStackInSlot(0).getCount(), "and nothing may be removed for it");
+        assertEquals(5, storage.getStackInSlot(0).getCount(),
+                "and asking those two questions must not have disturbed it");
     }
 
     @Test
