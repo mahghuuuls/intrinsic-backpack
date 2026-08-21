@@ -15,6 +15,7 @@ intrinsicbackpack.tier.rare=Rare
 intrinsicbackpack.tier.epic=Epic
 
 intrinsicbackpack.gui.upgrade=Upgrade
+intrinsicbackpack.gui.button.open=Backpack
 
 intrinsicbackpack.view.items=Items
 intrinsicbackpack.view.upgrade=Upgrade
