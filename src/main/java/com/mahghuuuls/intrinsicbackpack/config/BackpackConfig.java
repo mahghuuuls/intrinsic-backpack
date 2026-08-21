@@ -35,9 +35,7 @@ public final class BackpackConfig {
     @Config.Name("compartment_count")
     @Config.Comment({
             "How many compartments each player's backpack has.",
-            "Lowering this hides the surplus compartments; their contents and tiers are kept and",
-            "return unchanged if you raise it again. Nothing is destroyed by changing this value.",
-            "Range: 1 to 5."
+            "Lowering this hides the extra ones. Nothing is destroyed; raising it brings them back."
     })
     @Config.RangeInt(min = MIN_COMPARTMENTS, max = MAX_COMPARTMENTS)
     @Config.RequiresWorldRestart
@@ -46,24 +44,15 @@ public final class BackpackConfig {
     @Config.Name("keep_contents_on_death")
     @Config.Comment({
             "Keep backpack contents when a player dies.",
-            "When false, contents drop at the death location like normal inventory.",
-            "Only compartments the player can currently see are affected; any hidden by a lower",
-            "compartment count keep their contents.",
-            "Compartment tiers always survive death regardless of this setting.",
-            "This setting governs backpack storage on its own; the keepInventory gamerule does not",
-            "override it."
+            "When false, contents drop like normal inventory. Tiers always survive either way."
     })
     public static boolean keepContentsOnDeath = true;
 
     @Config.Name("starting_tiers")
     @Config.Comment({
-            "Which tier each compartment starts at, one entry per compartment, in tab order.",
-            "Valid values: none, common, uncommon, rare, epic.",
-            "\"none\" means the compartment is locked until a Backpack Compartment is placed in it.",
-            "An entry beyond the compartment count is ignored; a missing one is treated as none.",
-            "An unrecognised value is treated as none and reported in the log.",
-            "This applies only when a compartment is first created. A compartment that already",
-            "exists keeps its tier, so changing this never alters an existing player's backpack."
+            "Tier each compartment starts at, in tab order: none, common, uncommon, rare, epic.",
+            "\"none\" locks the compartment until a Backpack Compartment is placed in it.",
+            "Applies only to compartments that do not exist yet."
     })
     @Config.RequiresWorldRestart
     public static String[] startingTiers = {"none", "none", "none"};
@@ -71,33 +60,22 @@ public final class BackpackConfig {
     @Config.Name("blocked_items")
     @Config.Comment({
             "Item types no compartment may hold, one per line.",
-            "Write an exact registry name, such as minecraft:bedrock, or a whole mod with a",
-            "wildcard, such as examplemod:*.",
-            "A blocked item is refused by every way of putting one into a compartment, including",
-            "autopick. It is never taken out of a compartment that already holds it: an item stored",
-            "before you blocked its type stays there and can be removed, but not put back.",
-            "An entry this mod cannot read, or that names no item that exists, is reported in the",
-            "log once at startup and ignored. The rest of the list still applies."
+            "An exact name such as minecraft:bedrock, or a whole mod such as examplemod:*.",
+            "Items already stored are not removed. They can be taken out, but not put back."
     })
     public static String[] blockedItems = {};
 
     @Config.Name("diagnostic_mode")
     @Config.Comment({
-            "Record in the log why each picked-up item went where it did.",
-            "Off by default, and meant to be switched on while investigating and off again after.",
-            "It records an item a compartment claimed, and an item a compartment wanted but could",
-            "not take. It says nothing about an item no compartment wanted, which is the ordinary",
-            "case and would otherwise write a line for every pickup in the game.",
-            "This mod has no config screen, so changing it means editing this file and restarting."
+            "Log why each picked-up item went where it did, for investigating a player report.",
+            "Takes effect on restart."
     })
     public static boolean diagnosticMode = false;
 
     @Config.Name("enable_recipes")
     @Config.Comment({
             "Ship the default crafting recipes for the upgrade items.",
-            "When false, no recipe produces them and the items stay registered: a pack can still",
-            "grant them by loot, by command, or with its own recipe.",
-            "Recipes are read once when the game loads, so this takes effect on restart."
+            "When false the items stay registered but nothing crafts them. Takes effect on restart."
     })
     @Config.RequiresMcRestart
     public static boolean enableRecipes = true;
