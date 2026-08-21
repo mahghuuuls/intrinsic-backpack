@@ -1,18 +1,19 @@
 package com.mahghuuuls.intrinsicbackpack.inventory;
 
 /**
- * Whether a request to change a filter may be applied.
+ * Whether a request from a client may act on the compartment the server has on display.
  *
- * <p>Four requests arrive from the client to change a compartment's filter: its autopick switch,
- * its mode, and adding or removing a mark. All four are governed by one rule, and the rule lives
- * here rather than inside the container so that it can be stated once and tested directly. It is
- * the only thing standing between a modified client and another compartment's filter.
+ * <p>The name is narrower than the responsibility. This began as the filter rule — four requests
+ * arrive to change a compartment's filter: its autopick switch, its mode, and adding or removing a
+ * mark — and the quick transfers later needed the same rule about the items view. Sharing it rather
+ * than writing a second one is the point: this is what stands between a modified client and a
+ * compartment the player is not looking at, and two copies of it would eventually disagree.
  *
  * <p>The rule has two halves, and each is there for its own reason. The index must name the
  * compartment already on display, because a request that crosses with a tab switch would otherwise
- * land on the compartment the player moved away from. The filter must be the open view, because a
- * client that is not showing the filter has no business changing one, and saying so here means the
- * container never has to ask what a click could have meant on a screen it cannot see.
+ * land on the compartment the player moved away from. The view must be the one that request belongs
+ * to, because a client that is not showing something has no business changing it, and saying so
+ * here means the container never has to ask what a click could have meant on a screen it cannot see.
  */
 public final class FilterRequest {
 

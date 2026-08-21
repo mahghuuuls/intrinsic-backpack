@@ -24,7 +24,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
 import net.minecraftforge.items.wrapper.PlayerMainInvWrapper;
-import net.minecraftforge.items.wrapper.PlayerMainInvWrapper;
 
 import javax.annotation.Nullable;
 
@@ -587,9 +586,7 @@ public class BackpackContainer extends Container {
      * @return how many items moved, which is zero for a request that names the wrong compartment
      */
     public int applyQuickTransfer(@Nullable QuickTransferKind kind, int expectedIndex) {
-        if (backpack == null || kind == null
-                || !FilterRequest.addressesTheOpenCompartment(BackpackView.ITEMS, view, activeIndex,
-                        expectedIndex)) {
+        if (backpack == null) {
             return 0;
         }
         Compartment active = activeCompartment();
@@ -597,13 +594,12 @@ public class BackpackContainer extends Container {
             return 0;
         }
 
-        IItemHandler compartment = (ItemStackCompartmentStorage) active.storage();
-        IItemHandler inventory = new PlayerMainInvWrapper(player.inventory);
-
-        int moved = kind.intoCompartment()
-                ? QuickTransfer.move(inventory, compartment, kind.matchingOnly(),
-                        stack -> !CompartmentSlot.isBlocked(stack))
-                : QuickTransfer.move(compartment, inventory, kind.matchingOnly(), null);
+        // PlayerMainInvWrapper is the main inventory and the hotbar, and deliberately not the
+        // armour slots or the offhand. "Store everything" must not take what somebody is wearing
+        // or holding.
+        int moved = quickTransfer(kind, expectedIndex, view, activeIndex,
+                (ItemStackCompartmentStorage) active.storage(),
+                new PlayerMainInvWrapper(player.inventory));
 
         if (moved > 0) {
             // Both sides of the screen changed, and several slots of each. The client is told
@@ -611,6 +607,27 @@ public class BackpackContainer extends Container {
             detectAndSendChanges();
         }
         return moved;
+    }
+
+    /**
+     * The decision itself, with no player and no container in it, so that all four of its parts can
+     * be tested: whether the request may act at all, which way the items go, whether only matching
+     * types move, and which direction consults the blocked list.
+     *
+     * <p>That last asymmetry is why this is one function rather than two call sites. Sending items
+     * in refuses blocked ones. Taking them out passes no rule at all, and must not: an item
+     * forbidden after it was already stored would otherwise be stranded in the compartment for good.
+     */
+    static int quickTransfer(@Nullable QuickTransferKind kind, int expectedIndex, BackpackView view,
+            int activeIndex, IItemHandler compartment, IItemHandler inventory) {
+        if (kind == null || !FilterRequest.addressesTheOpenCompartment(BackpackView.ITEMS, view,
+                activeIndex, expectedIndex)) {
+            return 0;
+        }
+        return kind.intoCompartment()
+                ? QuickTransfer.move(inventory, compartment, kind.matchingOnly(),
+                        stack -> !CompartmentSlot.isBlocked(stack))
+                : QuickTransfer.move(compartment, inventory, kind.matchingOnly(), null);
     }
 
     @Override
