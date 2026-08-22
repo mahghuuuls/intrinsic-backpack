@@ -8,7 +8,9 @@ Minecraft 1.12.2, Forge. Required on both the client and the server.
 
 **Inventory Button Bar is required.** This mod places no button on the inventory screen itself; it registers one with that mod, which arranges every mod's inventory buttons together.
 
-That mod is not published yet, so **this mod cannot be installed by anyone else at the moment**, and there is an unresolved problem with the arrangement: Inventory Button Bar is currently `clientSideOnly`, which Forge discards on a dedicated server before dependencies are resolved, so a server cannot satisfy the requirement even with the jar present. Resolution is waiting on that project.
+Install it on both the client and the server. It does nothing on a server beyond satisfying the dependency.
+
+That mod is not published yet, so **this mod cannot be installed by anyone else at the moment**.
 
 ## Development
 

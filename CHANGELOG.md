@@ -15,4 +15,4 @@ Follows the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) convention.
 
 ### Known issues
 
-- A dedicated server cannot start. Inventory Button Bar is `clientSideOnly`, so Forge discards it on a server before dependencies are resolved, and the requirement can never be satisfied there. Waiting on that project.
+- Inventory Button Bar is not published yet, so this mod cannot be installed by anyone who cannot build it.
