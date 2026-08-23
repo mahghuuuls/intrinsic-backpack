@@ -1,20 +1,5 @@
 apply from: 'gradle/scripts/helpers.gradle'
 
-// Inventory Button Bar is a sibling project of this one's author and is not published anywhere, so
-// a fresh clone has no way to obtain it and no way to guess what belongs here. Without this the
-// build fails with "package com.mahghuuuls.inventorybuttonbar.api does not exist", which says
-// nothing about where the jar comes from or that it must be built from another checkout.
-//
-// Delete this block when that mod is released and the dependency becomes an ordinary coordinate.
-ext.buttonBarJar = file('libs/inventorybuttonbar-1.0.0-dev.jar')
-if (!ext.buttonBarJar.exists()) {
-    throw new GradleException(
-            "Missing ${ext.buttonBarJar}.\n" +
-            "Intrinsic Backpack requires Inventory Button Bar, which is not published yet.\n" +
-            "Build it from its own checkout (./gradlew build) and copy build/libs/*-dev.jar into " +
-            "this project's libs/ directory.")
-}
-
 repositories {
     // Other repositories described by default:
     // CleanroomMC: https://maven.cleanroommc.com
@@ -54,16 +39,15 @@ dependencies {
     // Include OSXNarratorBlocker by default for the dev env, for M1+ Macs
     runtimeOnly 'com.cleanroommc:osxnarratorblocker:1.0'
 
-    // Inventory Button Bar. Required at runtime, never shipped inside this jar — which is what
-    // compileOnly means here, and not that the mod is optional. This mod draws no inventory button
-    // of its own and will not start without that one. See ARC-010.
+    // Inventory Button Bar, from CurseForge. Required at runtime and never shipped inside this jar:
+    // that is what the pairing of rfg.deobf and implementation means here, not that the mod is
+    // optional. This mod draws no inventory button of its own and will not start without that one.
+    // See ARC-010.
     //
-    // The jar is named rather than globbed, and the build stops with an explanation when it is
-    // missing, because that project is not published: there is nowhere to fetch it from and nothing
-    // else would tell you where it comes from. It is a development jar with readable names, so one
-    // file serves both this compile and the development client. When it is released this becomes an
-    // ordinary repository dependency and libs/ goes back to being empty.
-    compileOnly files(buttonBarJar)
+    // The published jar is obfuscated, so it is deobfuscated for the development client and compile
+    // classpath. The numbers are the project id and the file id of release 1.0.0; a new release of
+    // that mod is a new file id here, and nothing else.
+    implementation rfg.deobf('curse.maven:inventory-button-bar-1663906:8707954')
 
     // Example - Dependency descriptor:
     // 'com.google.code.gson:gson:2.8.6' << group: com.google.code.gson, name:gson, version:2.8.6

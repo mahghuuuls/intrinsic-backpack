@@ -19,11 +19,12 @@ import org.apache.logging.log4j.Logger;
 // Inventory Button Bar carries this mod's inventory button, and this mod draws none of its own, so
 // it is genuinely required rather than merely preferred. The owner develops both and would rather
 // solve button placement once, in the mod built for it, than guess at it in every mod they write.
+// The bound is the first release that loads on a dedicated server; anything older is refused.
 @Mod(
         modid = Tags.MOD_ID,
         name = Tags.MOD_NAME,
         version = Tags.VERSION,
-        dependencies = "required-after:inventorybuttonbar")
+        dependencies = "required-after:inventorybuttonbar@[1.0.0,)")
 public class IntrinsicBackpackMod {
 
     public static final Logger LOGGER = LogManager.getLogger(Tags.MOD_NAME);

@@ -8,15 +8,11 @@ Minecraft 1.12.2, Forge. Required on both the client and the server.
 
 **Inventory Button Bar is required.** This mod places no button on the inventory screen itself; it registers one with that mod, which arranges every mod's inventory buttons together.
 
-Install it on both the client and the server. It does nothing on a server beyond satisfying the dependency.
-
-That mod is not published yet, so **this mod cannot be installed by anyone else at the moment**.
+Install it on both the client and the server. It does nothing on a server beyond satisfying the dependency. Version 1.0.0 or newer: [Inventory Button Bar on CurseForge](https://www.curseforge.com/minecraft/mc-mods/inventory-button-bar).
 
 ## Development
 
 Built with [RetroFuturaGradle](https://github.com/GTNewHorizons/RetroFuturaGradle) via the supplied wrapper. Development uses a modern JDK; the mod targets Java 8 bytecode.
-
-The build needs `libs/inventorybuttonbar-1.0.0-dev.jar`, which is not in this repository and has no repository to come from yet. Build it from the Inventory Button Bar checkout and copy its `build/libs/*-dev.jar` here; the build stops with that instruction if the file is missing. The same jar goes in `run/mods/` for the development client.
 
 ```bash
 ./gradlew build

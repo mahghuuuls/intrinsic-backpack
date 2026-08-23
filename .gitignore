@@ -27,8 +27,3 @@ run
 # Minecraft bootstrap writes this during unit tests
 logs
 
-# Development-only jars that are not this project's to distribute. Today this holds the Inventory
-# Button Bar build, which this mod requires at runtime but must never bundle, and which is not
-# published yet. When it is, the dependency moves to a repository and this directory goes back to
-# being empty.
-/libs/
