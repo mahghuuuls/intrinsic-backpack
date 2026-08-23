@@ -39,14 +39,12 @@ public final class ButtonBarRegistration {
             // with a version of the bar this mod was not built against. Losing the button is bad;
             // refusing to start the game over it is worse.
             //
-            // The message names the key bind because it is the only other way in, and it says the
-            // key is unbound because it is: KeyBindings registers it with KEY_NONE, as REQ-004
-            // requires. Telling a player to press a key that does nothing would leave them with no
-            // route to their stored items and a log line insisting there was one.
+            // The message names the key bind because it is the only other way in. It is B by
+            // default, so a player on a fresh install still has a working route to their items.
             IntrinsicBackpackMod.LOGGER.error(
                     "Inventory Button Bar would not take the backpack button, so there is no button "
-                            + "to open the backpack with. Assign the Open Backpack key under "
-                            + "Options, Controls; it has no key by default.", failure);
+                            + "to open the backpack with. The Open Backpack key still works; it is B "
+                            + "by default and can be changed under Options, Controls.", failure);
         }
     }
 

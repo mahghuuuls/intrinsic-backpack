@@ -15,8 +15,9 @@ import org.lwjgl.input.Keyboard;
 /**
  * The key that opens the backpack.
  *
- * <p>Unbound by default. A default binding would collide with something in a large modpack on the
- * first launch, and a player who wants it can assign it in the normal controls screen.
+ * <p>Bound to B by default. Vanilla 1.12.2 leaves B unused, and the owner decided on 2026-08-23 that
+ * a key that works on first launch is worth more than avoiding a collision that another mod might
+ * cause; Minecraft shows conflicting binds in red, and either can be changed in the controls screen.
  */
 @Mod.EventBusSubscriber(modid = Tags.MOD_ID, value = Side.CLIENT)
 public final class KeyBindings {
@@ -27,7 +28,7 @@ public final class KeyBindings {
     }
 
     public static void register() {
-        openBackpack = new KeyBinding("key.intrinsicbackpack.open", Keyboard.KEY_NONE,
+        openBackpack = new KeyBinding("key.intrinsicbackpack.open", Keyboard.KEY_B,
                 "key.categories.intrinsicbackpack");
         ClientRegistry.registerKeyBinding(openBackpack);
     }

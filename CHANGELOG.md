@@ -2,14 +2,26 @@
 
 Follows the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) convention.
 
-## [Unreleased]
+## [1.0.0] - 2026-08-23
+
+First release.
 
 ### Added
 
-- Four quick-transfer buttons on the items view: send everything, send only what the compartment already holds, take everything, take only what you already carry.
+- A backpack every player owns as part of themselves. It is not an item and cannot be dropped, stolen or lost.
+- Three compartments by default, each unlocked with a Backpack Compartment and upgraded through Common, Uncommon, Rare and Epic: 26, 52, 78 and 91 slots.
+- Autopick per compartment, with a filter on each: mark items, choose whitelist or blacklist, and picked-up items go straight in. When every compartment that wants an item is full, it falls back to the normal inventory.
+- Four quick-transfer buttons: store everything, store only what the compartment already holds, take everything, take only what you already carry.
+- Press B to open the backpack, or use the backpack button placed by Inventory Button Bar. The key can be changed under Controls.
+- Crafting recipes for the Backpack Compartment and the three upgrades, switchable off in the config.
+- Server configuration for compartment count, starting tiers, keeping contents on death, and a blocked-item list. Nothing stored is ever deleted by a configuration change.
+- A read-only `/backpack` command, and a diagnostic mode that logs why each picked-up item went where it did.
 
-### Changed
+### Compatibility
 
-- The inventory-screen button is now placed by Inventory Button Bar 1.0.0 or newer, which is a required dependency on both sides. This mod no longer draws a button of its own, so where it sits is arranged in that mod alongside every other mod's buttons.
-- Configuration comments trimmed to what a server owner cannot infer.
+- Requires Inventory Button Bar 1.0.0 or newer.
+- Works with Stack Up!.
 
+### Known issues
+
+- An Epic compartment does not fit on a 1080p screen at GUI Scale Auto. Set GUI Scale to Large or smaller.
