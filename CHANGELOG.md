@@ -2,6 +2,12 @@
 
 Follows the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) convention.
 
+## [1.0.1] - 2026-08-23
+
+### Fixed
+
+- Crash on launch under Cleanroom. The jar declared a mixin configuration file it did not contain; plain Forge ignored the declaration and Cleanroom did not. No gameplay change.
+
 ## [1.0.0] - 2026-08-23
 
 First release.

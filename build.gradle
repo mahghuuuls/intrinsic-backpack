@@ -244,13 +244,20 @@ jar {
         if (propertyBool('use_access_transformer')) {
             attribute_map['FMLAT'] = propertyString('access_transformer_locations')
         }
-        def mixinConfigs = propertyStringList('mixin_configs')
-        if (!mixinConfigs.isEmpty()) {
-            attribute_map['MixinConfigs'] = mixinConfigs.join(',')
-        }
-        def mixinConnectorClass = propertyString('mixin_connector_class')
-        if (!mixinConnectorClass.isEmpty()) {
-            attribute_map['MixinConnector'] = mixinConnectorClass
+        // Only when mixins are actually in use. The template default for mixin_configs is non-empty
+        // even with use_mixins = false, and writing it to the manifest then names a file the jar
+        // does not contain. Plain Forge never reads the attribute without MixinBooter; Cleanroom
+        // reads it at discovery and refuses to start over the missing file. Release 1.0.0 shipped
+        // that way and crashed every Cleanroom pack it was put in.
+        if (propertyBool('use_mixins')) {
+            def mixinConfigs = propertyStringList('mixin_configs')
+            if (!mixinConfigs.isEmpty()) {
+                attribute_map['MixinConfigs'] = mixinConfigs.join(',')
+            }
+            def mixinConnectorClass = propertyString('mixin_connector_class')
+            if (!mixinConnectorClass.isEmpty()) {
+                attribute_map['MixinConnector'] = mixinConnectorClass
+            }
         }
         attributes(attribute_map)
     }
